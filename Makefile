@@ -1,0 +1,48 @@
+# 코테 코치
+#   make          백그라운드로 서버 켜고 브라우저 열기
+#   make stop     서버 끄기
+#   make restart  서버 다시 켜기 (코드 수정 후)
+#   make status   켜져 있는지 확인
+#   make log      서버 로그 보기
+#   make dev      터미널에 붙여서 실행 (Ctrl+C로 종료)
+#   make PORT=9000  다른 포트로 실행
+
+PORT ?= 8765
+URL  := http://127.0.0.1:$(PORT)
+PID  := .server.pid
+LOG  := .server.log
+
+.DEFAULT_GOAL := up
+.PHONY: up start stop restart status log open dev
+
+up: start open
+
+start:
+	@if [ -f $(PID) ] && kill -0 $$(cat $(PID)) 2>/dev/null; then \
+		echo "이미 켜져 있어요 → $(URL)"; \
+	else \
+		nohup python3 coach/server.py $(PORT) > $(LOG) 2>&1 & echo $$! > $(PID); \
+		sleep 0.7; \
+		if kill -0 $$(cat $(PID)) 2>/dev/null; then echo "서버를 켰어요 → $(URL)"; \
+		else echo "서버를 켜지 못했어요. 로그:"; cat $(LOG); rm -f $(PID); exit 1; fi; \
+	fi
+
+stop:
+	@if [ -f $(PID) ] && kill $$(cat $(PID)) 2>/dev/null; then echo "서버를 껐어요"; \
+	else echo "켜진 서버가 없어요"; fi
+	@rm -f $(PID)
+
+restart: stop start
+
+status:
+	@if [ -f $(PID) ] && kill -0 $$(cat $(PID)) 2>/dev/null; then echo "켜져 있어요 → $(URL)"; \
+	else echo "꺼져 있어요"; fi
+
+log:
+	@tail -n 50 -f $(LOG)
+
+open:
+	@xdg-open $(URL) >/dev/null 2>&1 || echo "브라우저에서 $(URL) 를 여세요"
+
+dev:
+	python3 coach/server.py $(PORT)
