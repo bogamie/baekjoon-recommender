@@ -1,7 +1,9 @@
 # 코테 코치
-#   make          백그라운드로 서버 켜고 브라우저 열기
-#   make stop     서버 끄기
-#   make restart  서버 다시 켜기 (코드 수정 후)
+#   make          데이터 받아오고, 백그라운드로 서버 켜고 브라우저 열기
+#   make stop     AI 작업 끝나길 기다렸다 서버 끄고, 타이머 일시정지, 데이터 올리기
+#   make restart  서버 다시 켜기 (코드 수정 후, 동기화 없음)
+#   make sync     데이터만 동기화 (data 브랜치, 하루 1커밋)
+#   make setup    새로 clone한 컴에서 data/ 연결
 #   make status   켜져 있는지 확인
 #   make log      서버 로그 보기
 #   make dev      터미널에 붙여서 실행 (Ctrl+C로 종료)
@@ -13,9 +15,9 @@ PID  := .server.pid
 LOG  := .server.log
 
 .DEFAULT_GOAL := up
-.PHONY: up start stop restart status log open dev
+.PHONY: up start stop halt restart status log open dev sync setup
 
-up: start open
+up: sync start open
 
 start:
 	@if [ -f $(PID) ] && kill -0 $$(cat $(PID)) 2>/dev/null; then \
@@ -28,11 +30,23 @@ start:
 	fi
 
 stop:
+	@if [ -f $(PID) ] && kill -0 $$(cat $(PID)) 2>/dev/null; then python3 coach/sync.py wait; fi
+	@$(MAKE) --no-print-directory halt
+	@python3 coach/sync.py pause
+	@python3 coach/sync.py push || true
+
+halt:
 	@if [ -f $(PID) ] && kill $$(cat $(PID)) 2>/dev/null; then echo "서버를 껐어요"; \
 	else echo "켜진 서버가 없어요"; fi
 	@rm -f $(PID)
 
-restart: stop start
+restart: halt start
+
+sync:
+	@python3 coach/sync.py pull || true
+
+setup:
+	@python3 coach/sync.py setup
 
 status:
 	@if [ -f $(PID) ] && kill -0 $$(cat $(PID)) 2>/dev/null; then echo "켜져 있어요 → $(URL)"; \

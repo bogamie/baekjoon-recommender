@@ -5,26 +5,36 @@
 - **The user practices on Baekjoon (BOJ) problems by choice.** Do not add Programmers problems or support. Claude did this once without asking, and the user rejected it and had it reverted. Samsung past problems on BOJ are fine.
 - In this folder, Claude acts as the user's 1:1 coding-test coach. Talk to the user in **Korean**.
 - Before changing direction or scope (platform, plan difficulty, big refactors), **ask first**.
-- **UI rebuilt 2026-12-06** (git repo since then; the first commit `81d3f1d` holds the old UI; the rebuild was merged into `main` on 2026-12-07). The user asked for: every screen redone with a new concept (not the answer sheet); the whole app as **one IDE-like shell** copying the current VS Code look with Monaco + Codicons (not code-server, not an extension); minimal and calm, neutral dark greys (**no blue**), little UI text (icons + tooltips); an editor area that is **completely empty** with no tab open; settings as a tab that saves on change; no manual problem adding in the UI (`/api/plan/add` stays for terminal use); clean, premium waiting animations; squircle corners everywhere. Details in the Design section. Before changing the concept, confirm with ASCII previews and the frontend-design skill (see memory).
+- **UI rebuilt 2026-12-06** (the commit "Add the single-file UI" holds the old UI). The user asked for: every screen redone with a new concept (not the answer sheet); the whole app as **one IDE-like shell** copying the current VS Code look with Monaco + Codicons (not code-server, not an extension); minimal and calm, neutral dark greys (**no blue**), little UI text (icons + tooltips); an editor area that is **completely empty** with no tab open; settings as a tab that saves on change; no manual problem adding in the UI (`/api/plan/add` stays for terminal use); clean, premium waiting animations; squircle corners everywhere. Details in the Design section. Before changing the concept, confirm with ASCII previews and the frontend-design skill (see memory).
 - Skill level: solved.ac B3, about 11 S1–G5 problems solved in the app (BFS/backtracking), often needing level-3 hints; 15649 was given up. Main language C++. Adjust the plan if the user says it's too hard or too easy.
 
 ## Run
 ```
 make            # start server in background + open browser → http://127.0.0.1:8765
-make stop | make restart | make status | make log
+make stop       # wait for AI jobs, stop, pause timers, push data
+make restart    # stop + start without syncing (after code edits)
+make sync       # sync data only · make setup: mount data/ in a fresh clone
+make status | make log
 make dev        # foreground (Ctrl+C to stop)
 make PORT=9000  # other port
 ```
 Python standard library only (no pip installs). The server binds to 127.0.0.1 only. The PID and log go in `.server.pid` / `.server.log`.
 
+## Git and sync (user decisions 2026-12-07)
+- Remote: `origin` = github.com/bogamie/baekjoon-recommender (made private 2026-12-07). Its first 21 commits are an older Spring Boot recommender by the user; keep them. On 2026-12-07 the local history was rewritten (code only, no data, 9 commits dated 2026-12-02..07) and stacked on top of them after one commit that clears the old files. The pre-rewrite history is kept locally as `backup/pre-rewrite` (never push it).
+- **Commit count and authorship matter to the user.** Commits are authored by the user only: **no `Co-Authored-By` trailer**, no extra commits. Group small changes into meaningful commits; ask before committing.
+- `data/` is a git worktree of the orphan **`data` branch** (ignored by `main`), so practice records never add commits to `main` (GitHub counts only the default branch). `coach/sync.py` keeps one commit per day (`Data YYYY-MM-DD`; later syncs that day amend it and push with `--force-with-lease`). `make` pulls before starting; `make stop` waits for AI jobs, stops, pauses running timers (user decision: time between computers isn't counted), then pushes. If both computers changed data since the last sync, it warns and changes nothing; merge by hand.
+- A fresh clone needs `make setup` (mounts `data/`), then copy `data/solvedac.json` by hand.
+
 ## Layout
 | Path | What |
 |---|---|
 | `coach/server.py` | HTTP server (ThreadingHTTPServer), all API routes, storage, timer sessions, code runner, AI coach jobs, solved.ac sync, difficulty ladder and next-problem picking, recommendation resolution |
+| `coach/sync.py` | data sync with the `data` branch (setup, pull, push, wait for AI jobs) |
 | `coach/solvedac.py` | solved.ac API v4 client (auth headers, 429 retry, tier mapping, tags, problem/user/solved-list lookups) |
 | `coach/static/index.html` | **Single-file UI** (HTML+CSS+JS; Monaco, Codicons and fonts from CDNs). Keep it a single file. |
 | `Makefile` | start/stop helpers |
-| `data/` | all user state (JSON + code files), see below. Committed to git like the code; `data/cache/` and `data/solvedac.json` are git-ignored |
+| `data/` | all user state (JSON + code files), see below. A worktree of the `data` branch (see Git and sync); `cache/` and `solvedac.json` are git-ignored there |
 
 ## Data model (`data/`)
 - `settings.json`: `exam_name`, `exam_date` (both optional, empty by default), `handle` (BOJ id), `language` (`cpp`/`c`/`py`/`java`). `exam_days()` returns the days to an upcoming exam or `None` (empty or past date); `exam_line()` puts that into every prompt. With no upcoming exam the UI hides the D-day and the overall review asks for a 1–2 week plan and a general checklist instead of an exam-day plan.
