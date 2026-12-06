@@ -45,22 +45,12 @@ input,textarea,select{font:inherit;color:inherit}
 .spin{animation:codicon-spin 1.4s linear infinite}
 
 /* tooltip */
-[data-tip]{position:relative}
-[data-tip]:hover::after{content:attr(data-tip);position:absolute;z-index:99;white-space:nowrap;background:#2A2A29;color:var(--ink);border:1px solid var(--line2);padding:3px 8px;border-radius:var(--r-s);font:12px var(--ui);pointer-events:none;box-shadow:0 4px 12px #0007;top:calc(100% + 6px);left:50%;transform:translateX(-50%)}
-.act [data-tip]:hover::after{top:50%;left:calc(100% + 6px);transform:translateY(-50%)}
-.status [data-tip]:hover::after,.ptabs [data-tip]:hover::after,.tip-up[data-tip]:hover::after{top:auto;bottom:calc(100% + 6px)}
-.tr[data-tip]:hover::after{left:auto;right:0;transform:none}
-.tl[data-tip]:hover::after{left:0;transform:none}
+/* one floating tooltip for every [data-tip], placed by JS so no panel clips it */
+.tip{position:fixed;z-index:400;pointer-events:none;white-space:pre-line;width:max-content;max-width:340px;line-height:1.5;background:#2A2A29;color:var(--ink);border:1px solid var(--line2);padding:3px 8px;border-radius:var(--r-s);font:12px/1.5 var(--ui);box-shadow:0 4px 12px #0007;opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
 
 /* frame */
-.app{display:grid;height:100vh;grid-template-rows:36px minmax(0,1fr) 24px;grid-template-columns:minmax(0,1fr)}
-.title{display:grid;grid-template-columns:1fr minmax(0,440px) 1fr;align-items:center;padding:0 8px}
-.title .l{display:flex;align-items:center;gap:8px;padding-left:10px;color:var(--faint);font-size:12px}
-.title .r{display:flex;justify-content:flex-end;gap:2px}
-.cmd{height:24px;border-radius:var(--r-s);background:var(--input);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:8px;color:var(--mute);font-size:12.5px;cursor:pointer;min-width:0;overflow:hidden;white-space:nowrap}
-.cmd:hover{border-color:var(--line2);color:var(--ink2)}
-.cmd .codicon{font-size:14px}
-.cmd b{font-weight:500;color:var(--ink2)}
+.app{display:grid;height:100vh;grid-template-rows:minmax(0,1fr) 24px;grid-template-columns:minmax(0,1fr);padding-top:6px}
 
 .mid{display:flex;min-height:0;padding:0 6px 0 0}
 .act{width:46px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:2px}
@@ -73,7 +63,7 @@ input,textarea,select{font:inherit;color:inherit}
 
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden;min-width:0;min-height:0}
 .side{flex:none;display:flex;flex-direction:column}
-.side .hd{height:35px;flex:none;display:flex;align-items:center;gap:2px;padding:0 6px 0 14px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.side .hd{height:30px;flex:none;display:flex;align-items:center;gap:2px;padding:0 6px 0 14px;font-size:12.5px;font-weight:600;color:var(--ink2)}
 .side .hd .n{margin-left:6px;color:var(--faint);font-weight:400}
 .side .hd .sp{flex:1}
 .side .body{overflow:auto;flex:1;padding:0 6px 10px}
@@ -87,8 +77,6 @@ input,textarea,select{font:inherit;color:inherit}
 .sec .n{margin-left:auto;font-weight:400;color:var(--faint)}
 .row{display:grid;grid-template-columns:12px 46px minmax(0,1fr) auto;align-items:center;gap:6px;height:24px;padding:0 4px 0 12px;border-radius:var(--r-s);cursor:pointer}
 .row:hover{background:var(--hover)}
-.row.cur{background:var(--sel)}
-.row.open .id{color:var(--tier)}
 .row .t{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .r{color:var(--faint);font-size:12px;display:flex;align-items:center;gap:3px}
 .row .r .codicon{font-size:13px}
@@ -113,25 +101,32 @@ input,textarea,select{font:inherit;color:inherit}
 
 /* editor area */
 .center{flex:1;display:flex;flex-direction:column;min-width:0}
-.editor{flex:1;display:grid;grid-template-rows:35px minmax(0,1fr);background:var(--editor)}
+.editor{flex:1;display:grid;grid-template-rows:30px minmax(0,1fr);background:var(--editor)}
 .editor.empty{grid-template-rows:minmax(0,1fr)}
 .editor.empty .tabs{display:none}
-.tabs{display:flex;align-items:center;min-width:0;padding:0 4px;gap:2px;border-bottom:1px solid var(--line)}
-.tablist{display:flex;align-items:center;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
-.tab{height:28px;display:flex;align-items:center;gap:6px;padding:0 4px 0 10px;color:var(--mute);white-space:nowrap;border-radius:var(--r-m);cursor:pointer;flex:none}
-.tab:hover{background:var(--hover)}
+/* the active tab is the editor's own colour and flows into it through two concave feet; others sit flat on a darker strip */
+.tabs{display:flex;align-items:flex-end;min-width:0;background:#141414}
+.tablist{display:flex;align-items:stretch;height:100%;min-width:0;padding:0 8px 0 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.tab{position:relative;height:100%;display:flex;align-items:center;gap:7px;padding:0 8px 0 16px;color:var(--faint);white-space:nowrap;border-radius:var(--r-l) var(--r-l) 0 0;cursor:pointer;flex:none}
+.tab:hover{color:var(--ink2)}
 .tab .codicon{font-size:14px}
 .tab .x{visibility:hidden;width:20px;height:20px;display:grid;place-items:center;border-radius:var(--r-s)}
-.tab .x:hover{background:var(--sel)}
+.tab .x:hover{background:var(--hover)}
 .tab:hover .x,.tab.on .x{visibility:visible}
-.tab.on{background:var(--sel);color:var(--ink)}
+.tab.on{background:var(--editor);color:var(--ink)}
 .tab.on>.codicon:first-child{color:var(--tier)}
-.tabs .fill{flex:1;display:flex;justify-content:flex-end;gap:2px;padding-right:2px}
+.tab.pv .lb{font-style:italic}
+.tab.on::before,.tab.on::after{content:"";position:absolute;bottom:0;width:8px;height:8px;pointer-events:none}
+.tab.on::before{left:-8px;background:radial-gradient(circle at 0 0,transparent 7.5px,var(--editor) 8px)}
+.tab.on::after{right:-8px;background:radial-gradient(circle at 100% 0,transparent 7.5px,var(--editor) 8px)}
+.tab:not(.on)+.tab:not(.on)::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:1px;background:var(--line2)}
+.tabs .fill{flex:1;align-self:center;display:flex;justify-content:flex-end;gap:2px;padding-right:6px}
 #views{min-height:0;position:relative}
 .view{display:none;height:100%;min-height:0}
 .view.on{display:block}
 
 .codev.on{display:grid;grid-template-rows:30px minmax(0,1fr)}
+.codev.bare.on{grid-template-rows:minmax(0,1fr)}
 .crumb{display:flex;align-items:center;gap:8px;padding:0 12px 0 16px;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;border-bottom:1px solid var(--line)}
 .crumb b{color:var(--ink);font-weight:500}
 .crumb .tg{font-size:11.5px;font-weight:600}
@@ -141,14 +136,20 @@ input,textarea,select{font:inherit;color:inherit}
 .fallback{width:100%;height:100%;resize:none;border:0;outline:0;background:var(--editor);color:var(--ink);font:var(--code)/1.6 var(--mono);padding:10px 16px;tab-size:4;white-space:pre}
 
 /* bottom panel */
-.panel{flex:none;display:grid;grid-template-rows:35px minmax(0,1fr)}
-.ptabs{display:flex;align-items:center;padding:0 6px 0 14px;gap:18px}
-.ptabs .pt{height:35px;display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px;border-bottom:1px solid transparent}
+.panel{flex:none;display:grid;grid-template-rows:30px minmax(0,1fr)}
+/* same shape as the editor tabs: a dark strip, the active tab in the panel's colour flowing into it */
+.ptabs{display:flex;align-items:stretch;padding:0 4px 0 0;background:#141414}
+.ptabs .pt{position:relative;display:flex;align-items:center;gap:6px;padding:0 16px;color:var(--faint);font-size:12.5px;border-radius:var(--r-l) var(--r-l) 0 0}
 .ptabs .pt:hover{color:var(--ink2)}
-.ptabs .pt.on{color:var(--ink);border-bottom-color:var(--ink)}
+.ptabs .pt.on{background:var(--card);color:var(--ink)}
+.ptabs .pt.on::before,.ptabs .pt.on::after{content:"";position:absolute;bottom:0;width:8px;height:8px;pointer-events:none}
+.ptabs .pt.on::before{left:-8px;background:radial-gradient(circle at 0 0,transparent 7.5px,var(--card) 8px)}
+.ptabs .pt.on::after{right:-8px;background:radial-gradient(circle at 100% 0,transparent 7.5px,var(--card) 8px)}
+.ptabs .pt:not(.on)+.pt:not(.on)::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:1px;background:var(--line2)}
 .ptabs .pt .codicon{font-size:13px}
 .ptabs .sp{flex:1}
-.pb{min-height:0;overflow:auto;padding:4px 16px 12px}
+.ptabs .ico{align-self:center}
+.pb{min-height:0;overflow:auto;padding:8px 16px 12px}
 .pb.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;overflow:hidden}
 .pb.cols>div{display:grid;grid-template-rows:22px minmax(0,1fr);min-height:0}
 .pb .h{color:var(--faint);font-size:12px;height:22px;display:flex;align-items:center}
@@ -181,6 +182,7 @@ input,textarea,select{font:inherit;color:inherit}
 .dtop .codicon{font-size:14px}
 .dtop span{display:flex;align-items:center;gap:5px}
 .dtop .sp{flex:1}
+.dtop .tg{font-weight:600;font-size:12px}
 .dtop .ok{color:var(--ac)} .dtop .bad{color:var(--wa)}
 .tags{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--faint);font-size:12px;margin-top:8px}
 .why{margin-top:10px;color:var(--mute);font-size:13px;line-height:1.6}
@@ -284,7 +286,7 @@ select.in,.in.sm{width:170px}
 .saved{color:var(--faint);font-size:12px;display:flex;align-items:center;gap:4px}
 
 /* coach side panel */
-.side2{flex:none;display:grid;grid-template-rows:35px minmax(0,1fr) auto}
+.side2{flex:none;display:grid;grid-template-rows:30px minmax(0,1fr) auto}
 .side2 .hd{display:flex;align-items:center;gap:2px;padding:0 6px 0 14px}
 .side2 .tt{display:flex;gap:16px;height:100%}
 .side2 .tt button{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12.5px;font-weight:600}
@@ -318,7 +320,11 @@ select.in,.in.sm{width:170px}
 
 /* status bar */
 .status{display:flex;align-items:center;font-size:12px;color:var(--mute);padding:0 6px;min-width:0}
-.status>*{height:22px;display:flex;align-items:center;gap:5px;padding:0 7px;border-radius:var(--r-s);white-space:nowrap}
+.stm{flex:1;min-width:0;display:flex;align-items:center}
+.stl{display:flex;align-items:center;gap:1px;margin-left:6px;padding-left:6px;border-left:1px solid var(--line)}
+.stl .ico{width:24px;height:22px}
+.stl .ico .codicon{font-size:15px}
+.stm>*{height:22px;display:flex;align-items:center;gap:5px;padding:0 7px;border-radius:var(--r-s);white-space:nowrap}
 .status button:hover{background:var(--hover);color:var(--ink)}
 .status .sp{flex:1;padding:0}
 .status .codicon{font-size:14px}
@@ -361,16 +367,11 @@ select.in,.in.sm{width:170px}
 .reveal>*{animation:rise .7s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*55ms)}
 @keyframes rise{from{opacity:0;transform:translateY(8px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
 @media (prefers-reduced-motion:reduce){.sk,.prog::before,.lvbar i.fill,.reveal>*,.spin,.codicon-modifier-spin,.toast{animation:none!important}.pnote{transition:none}}
-@media (max-width:760px){.side2{position:fixed;right:6px;top:36px;bottom:24px;z-index:50}.sol,.pbody{grid-template-columns:1fr}.notes,.pside{display:none}}
+@media (max-width:760px){.side2{position:fixed;right:6px;top:6px;bottom:24px;z-index:50}.sol,.pbody{grid-template-columns:1fr}.notes,.pside{display:none}}
 </style>
 </head>
 <body>
 <div class="app">
-  <header class="title">
-    <div class="l" id="dday"></div>
-    <div class="cmd" id="cmd" role="button" tabindex="0" data-act="palette"></div>
-    <div class="r" id="lay"></div>
-  </header>
   <div class="mid">
     <nav class="act" id="act" aria-label="보기">
       <button data-act="side" data-v="plan" data-tip="계획" aria-label="계획"><i class="codicon codicon-list-unordered"></i></button>
@@ -393,7 +394,7 @@ select.in,.in.sm{width:170px}
       <div class="ask" id="ask"></div>
     </aside>
   </div>
-  <footer class="status" id="status"></footer>
+  <footer class="status"><div class="stm" id="status"></div><div class="stl" id="lay"></div></footer>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
 <script>
@@ -522,9 +523,9 @@ let ST = null;                 // /api/state
 const PR = {};                 // id -> /api/problem/<id>
 const LO = {};                 // id -> local per-problem state (examples, memo, run result, session clock)
 const TB = {};                 // tab key -> {key, kind, id, n, el, draw, dispose[]}
-const UI = Object.assign({side: 'plan', sideOpen: true, panel: true, s2: null, secClosed: {skipped: true},
-  w: {side: 250, s2: 360, panel: 230}, tabs: [], active: null}, store.get('ui.v2', {}));
-const saveUI = debounce(() => store.set('ui.v2', {side: UI.side, sideOpen: UI.sideOpen, panel: UI.panel, s2: UI.s2, secClosed: UI.secClosed, w: UI.w, tabs: UI.tabs, active: UI.active}), 300);
+const UI = Object.assign({side: 'plan', sideOpen: true, panel: true, s2: null, secClosed: {},
+  w: {side: 250, s2: 360, panel: 230}, tabs: [], active: null, preview: null}, store.get('ui.v2', {}));
+const saveUI = debounce(() => store.set('ui.v2', {side: UI.side, sideOpen: UI.sideOpen, panel: UI.panel, s2: UI.s2, secClosed: UI.secClosed, w: UI.w, tabs: UI.tabs, active: UI.active, preview: UI.preview}), 300);
 
 const CODE_MIN = 11, CODE_MAX = 26, CODE_DEF = 14;
 let codeSize = Math.min(CODE_MAX, Math.max(CODE_MIN, store.get('codeSize', CODE_DEF) || CODE_DEF));
@@ -558,7 +559,7 @@ function lo(id) {
   if (!LO[id]) {
     const d = PR[id]?.draft || {};
     LO[id] = {input: d.input || '', expected: d.expected || '', memo: d.memo || '', peek: false,
-      lang: d.lang || ST?.settings.language || 'cpp', ptab: 'ex', run: null, sess: PR[id]?.session || null, at: Date.now(), quote: '', hintBusy: false};
+      lang: d.lang || ST?.settings.language || 'cpp', pre: !PR[id], ptab: 'ex', run: null, sess: PR[id]?.session || null, at: Date.now(), quote: '', hintBusy: false};
   }
   return LO[id];
 }
@@ -571,6 +572,7 @@ async function loadProb(id) {
   const old = PR[id];
   PR[id] = p;
   const L = lo(id);
+  if (L.pre) { const d = p.draft || {}; Object.assign(L, {input: d.input || '', expected: d.expected || '', memo: d.memo || '', lang: d.lang || L.lang, pre: false}); }
   if (p.session !== undefined) { L.sess = p.session; L.at = Date.now(); }
   return {p, old};
 }
@@ -601,7 +603,11 @@ function setupMonaco() {
       'editorIndentGuide.background1': '#2A2A29', 'editorIndentGuide.activeBackground1': '#424240', 'editorCursor.foreground': '#E6E6E3',
       'editorBracketMatch.background': '#3A3A3866', 'editorBracketMatch.border': '#6E6E69', 'scrollbarSlider.background': '#4A4A4766', 'scrollbarSlider.hoverBackground': '#5A5A5788',
       'editorWidget.background': '#252524', 'editorWidget.border': '#3A3A39', 'menu.background': '#252524', 'menu.selectionBackground': '#333332', 'editorGutter.background': '#1C1C1C',
-      'focusBorder': '#00000000'}});
+      'focusBorder': '#00000000',
+      // brackets stay the delimiter grey (bracket-pair colours include blue)
+      ...Object.fromEntries([1, 2, 3, 4, 5, 6].map(i => [`editorBracketHighlight.foreground${i}`, '#9A9A94'])), 'editorBracketHighlight.unexpectedBracket.foreground': '#E07A6E'}});
+  // the colouring is a text-model option too; switch it off for every model Monaco creates
+  MON.editor.onDidCreateModel(m => m.updateOptions({bracketColorizationOptions: {enabled: false, independentColorPoolPerBracketType: false}}));
   ['cpp', 'java', 'python'].forEach(l => MON.languages.registerDocumentFormattingEditProvider(l, {provideDocumentFormattingEdits(model) {
     const v = model.getValue(), nv = tidy(v, l === 'python' ? 'py' : 'c');
     if (nv === v) { toast('이미 정렬돼 있어요'); return []; }
@@ -671,22 +677,16 @@ function render() {
   renderSide(); renderTitle(); renderTabs(); renderPanel(); renderS2(); renderStatus(); saveUI();
 }
 function renderTitle() {
-  const lay = $('#lay');
-  lay.innerHTML =
+  $('#lay').innerHTML =
     `<button class="ico tr ${UI.sideOpen ? 'on' : ''}" data-act="toggle" data-v="side" data-tip="사이드바  Ctrl+B">${ci(UI.sideOpen ? 'layout-sidebar-left' : 'layout-sidebar-left-off')}</button>`
   + `<button class="ico tr ${UI.panel ? 'on' : ''}" data-act="toggle" data-v="panel" data-tip="아래 패널  Ctrl+J">${ci(UI.panel ? 'layout-panel' : 'layout-panel-off')}</button>`
   + `<button class="ico tr ${UI.s2 ? 'on' : ''}" data-act="toggle" data-v="s2" data-tip="코치 패널  Ctrl+Alt+B">${ci(UI.s2 ? 'layout-sidebar-right' : 'layout-sidebar-right-off')}</button>`;
-  const id = ctxId() ?? ST?.next, x = id ? info(id) : null;
-  $('#cmd').innerHTML = x ? `${ci('search')}<b>${x.id}</b><span>${esc(x.title)}</span>` : ci('search');
-  const days = examDays();
-  $('#dday').textContent = days == null ? '' : `${ST.settings.exam_name || '시험'} ${days ? 'D-' + days : 'D-DAY'}`;
 }
 
 /* ---------- sidebar ---------- */
 const SIDE_T = {plan: '계획', log: '지난 풀이', ladder: '실력'};
 function rowHtml(x, right = '', cls = '', act = 'openq') {
-  const openNow = UI.tabs.some(k => parseKey(k).id === x.id);
-  return `<div class="row ${cls}${openNow ? ' open' : ''}" ${act ? `data-act="${act}" data-id="${x.id}"` : ''}><i class="tdot" style="background:${tierKnown(x.id) ? tc(x.tier) : 'var(--faint)'}"></i><span class="id">${x.id}</span><span class="t">${esc(x.title)}</span><span class="r">${right}</span></div>`;
+  return `<div class="row ${cls}" ${act ? `data-act="${act}" data-id="${x.id}"` : ''}><i class="tdot" style="background:${tierKnown(x.id) ? tc(x.tier) : 'var(--faint)'}"></i><span class="id">${x.id}</span><span class="t">${esc(x.title)}</span><span class="r">${right}</span></div>`;
 }
 function sec(key, title, n, body) {
   const closed = UI.secClosed[key];
@@ -704,16 +704,15 @@ function renderSide() {
     const waiting = q.filter(x => x.status !== 'done' && x.status !== 'skipped' && x.retry_after).sort((a, b) => a.retry_after.localeCompare(b.retry_after));
     const optional = new Set(ST.groups.filter(g => g.optional).map(g => g.name));
     const rest = q.filter(x => x !== nx && (x.status === 'todo' || x.status === 'doing') && !x.retry_after && !x.solved_before && !optional.has(x.group));
-    const skipped = q.filter(x => x.status === 'skipped');
+    const boj = x => `<a class="ico hov tr" href="${esc(x.url)}" target="_blank" rel="noopener" data-act="boj" data-id="${x.id}" data-tip="백준에서 열기">${ci('link-external')}</a>`;
     const play = x => `<button class="ico go tr" data-act="openq" data-id="${x.id}" data-tip="${x.status === 'doing' ? '이어서 풀기' : '풀기'}">${ci('play')}</button>`;
     let nextHtml;
-    if (nx) nextHtml = rowHtml(nx, play(nx), 'cur');
+    if (nx) nextHtml = rowHtml(nx, boj(nx) + play(nx), 'cur');
     else if (UI.refill === 'run') nextHtml = `<div class="emp" style="width:100%">${skl(70, 1)}</div>`;
     else nextHtml = `<div class="emp"><span>남은 문제가 없어요</span><button class="btn" data-act="refill">${ci('add')}새 문제 받기</button></div>`;
     el.innerHTML = `<div class="sec" style="cursor:default">${ci('chevron-down')}다음</div><div id="nextRow">${nextHtml}</div>`
-      + (rest.length ? sec('rest', '남은 문제', rest.length, rest.map(x => rowHtml(x, `<button class="ico hov tr" data-act="skip" data-id="${x.id}" data-tip="건너뛰기">${ci('debug-step-over')}</button>`)).join('')) : '')
-      + (waiting.length ? sec('wait', '복습 대기', waiting.length, waiting.map(x => rowHtml(x, x.retry_after.slice(5).replace('-', '/'), 'dim', '')).join('')) : '')
-      + (skipped.length ? sec('skipped', '건너뜀', skipped.length, skipped.map(x => rowHtml(x, `<button class="ico tr" data-act="unskip" data-id="${x.id}" data-tip="되돌리기">${ci('discard')}</button>`, 'dim', '')).join('')) : '');
+      + (rest.length ? sec('rest', '남은 문제', rest.length, rest.map(x => rowHtml(x, boj(x))).join('')) : '')
+      + (waiting.length ? sec('wait', '복습 대기', waiting.length, waiting.map(x => rowHtml(x, x.retry_after.slice(5).replace('-', '/'), 'dim', '')).join('')) : '');
     if (UI.refillDone) { reveal($('#nextRow')); UI.refillDone = false; }
   } else if (UI.side === 'log') {
     const done = q.filter(x => x.attempts).sort((a, b) => (b.last_at || '').localeCompare(a.last_at || ''));
@@ -722,8 +721,7 @@ function renderSide() {
       : x.status !== 'done' ? ci('circle-large-outline', 'vi mu')
       : x.last_result === 'AC' ? ci('pass', 'vi ac') : ci('circle-slash', 'vi wa');
     el.innerHTML = done.length ? done.map(x => {
-      const openNow = UI.tabs.some(k => parseKey(k).id === x.id);
-      return `<div class="row${openNow ? ' open' : ''}" data-act="openq" data-id="${x.id}" style="grid-template-columns:14px 46px minmax(0,1fr) auto">${icon(x)}<span class="id">${x.id}</span><span class="t">${esc(x.title)}</span><span class="r">${fmt(x.last_elapsed)}</span></div>`;
+      return `<div class="row" data-act="openq" data-id="${x.id}" style="grid-template-columns:14px 46px minmax(0,1fr) auto">${icon(x)}<span class="id">${x.id}</span><span class="t">${esc(x.title)}</span><span class="r">${fmt(x.last_elapsed)}</span></div>`;
     }).join('') : `<div class="emp">아직 푼 문제가 없어요</div>`;
   } else if (UI.side === 'ladder') {
     n = ST.global_tier || '';
@@ -744,7 +742,7 @@ function tabMeta(k) {
   const P = id ? PR[id] : null, r = P?.record;
   const busy = kind === 'fb' ? r?.feedback_status === 'running' : kind === 'sol' ? r?.solution_status === 'running' : kind === 'overall' ? ST?.overall.status === 'running' : false;
   switch (kind) {
-    case 'code': return {icon: 'file-code', label: `${id}.${EXT[lo(id).lang] || 'cpp'}`, tip: x?.title, busy};
+    case 'code': return {icon: 'file-code', label: `${id}.${EXT[lo(id).lang] || 'cpp'}`, tip: [x?.title, isDone(id) ? '' : P?.plan_reason].filter(Boolean).join('\n'), busy};
     case 'fb': return {icon: 'note', label: String(id), tip: '피드백', busy};
     case 'sol': return {icon: 'book', label: String(id), tip: '모범 답안', busy};
     case 'prac': return {icon: 'keyboard', label: String(id), tip: '따라 치기', busy};
@@ -760,7 +758,7 @@ function renderTabs() {
   const acts = tabActions(UI.active);
   $('#tabs').innerHTML = `<div class="tablist">${UI.tabs.map(k => {
     const m = tabMeta(k);
-    return `<div class="tab ${k === UI.active ? 'on' : ''} tl" data-act="tab" data-k="${k}" ${m.tip ? `data-tip="${esc(m.tip)}"` : ''}>${m.busy ? spin() : ci(m.icon)}<span>${esc(m.label)}</span><span class="x" data-act="close" data-k="${k}" aria-label="닫기">${ci('close')}</span></div>`;
+    return `<div class="tab ${k === UI.active ? 'on' : ''}${k === UI.preview ? ' pv' : ''}" data-act="tab" data-k="${k}">${m.busy ? spin() : ci(m.icon)}<span class="lb tl" ${m.tip ? `data-tip="${esc(m.tip)}"` : ''}>${esc(m.label)}</span><span class="x" data-act="close" data-k="${k}" aria-label="닫기">${ci('close')}</span></div>`;
   }).join('')}</div><div class="fill">${acts}</div>`;
   for (const k of UI.tabs) TB[k]?.el.classList.toggle('on', k === UI.active);
   const T = TB[UI.active];
@@ -783,19 +781,35 @@ function tabActions(k) {
 }
 
 /* ---------- open / close ---------- */
-async function openTab(k, {activate = true} = {}) {
-  if (!UI.tabs.includes(k)) {
-    const i = UI.tabs.indexOf(UI.active);
-    UI.tabs.splice(i < 0 ? UI.tabs.length : i + 1, 0, k);
+// A preview tab (italic) is reused by the next preview open; double-click, editing or running keeps it.
+async function openTab(k, {activate = true, preview = false} = {}) {
+  if (UI.tabs.includes(k)) {
+    if (!preview) pin(k, false);
+  } else {
+    const old = preview && UI.preview && UI.tabs.includes(UI.preview) ? UI.preview : null;
+    if (old) { const i = UI.tabs.indexOf(old); disposeTab(old); UI.tabs.splice(i, 1, k); }
+    else { const i = UI.tabs.indexOf(UI.active); UI.tabs.splice(i < 0 ? UI.tabs.length : i + 1, 0, k); }
+    if (preview) UI.preview = k;
   }
   if (activate) UI.active = k;
   await ensureTab(k);
   render();
   if (activate) TB[k]?.focus?.();
 }
-function closeTab(k) {
+function pin(k, draw = true) {
+  if (UI.preview !== k) return;
+  UI.preview = null;
+  if (draw) { renderTabs(); saveUI(); }
+}
+function disposeTab(k) {
   const T = TB[k];
-  if (T) { T.dispose.forEach(f => { try { f(); } catch {} }); T.el.remove(); delete TB[k]; }
+  if (!T) return;
+  if (T.kind === 'code') drafts[T.id]?.flush();  // save before the editor goes away
+  T.dispose.forEach(f => { try { f(); } catch {} }); T.el.remove(); delete TB[k];
+}
+function closeTab(k) {
+  disposeTab(k);
+  if (UI.preview === k) UI.preview = null;
   const i = UI.tabs.indexOf(k);
   UI.tabs = UI.tabs.filter(x => x !== k);
   if (UI.active === k) UI.active = UI.tabs[Math.min(i, UI.tabs.length - 1)] ?? null;
@@ -817,10 +831,10 @@ async function ensureTab(k) {
   }
   return T;
 }
-function openProblem(id) {
+function openProblem(id, opt = {}) {
   const x = qItem(id);
-  if (x && x.status === 'done' && !UI.tabs.includes(`code:${id}`)) return openTab(`fb:${id}`);
-  return openTab(`code:${id}`);
+  if (x && x.status === 'done' && !UI.tabs.includes(`code:${id}`)) return openTab(`fb:${id}`, opt);
+  return openTab(`code:${id}`, opt);
 }
 // redraw every open tab of a problem, plus the chrome that depends on it
 function redrawProblem(id, changed = {}) {
@@ -831,12 +845,12 @@ function redrawProblem(id, changed = {}) {
 /* ================= code tab ================= */
 BUILD.code = async T => {
   const id = T.id, L = lo(id), P = PR[id];
-  T.el.classList.add('codev');
-  T.el.innerHTML = `<div class="crumb"></div><div class="edhost"></div>`;
+  T.el.classList.add('codev', 'bare');
+  T.el.innerHTML = `<div class="edhost"></div>`;
   const host = $('.edhost', T.el);
   const code = P.draft?.code || TPL[L.lang];
   T.quiet = false;
-  const changed = () => { saveDraft(id); if (!T.quiet) maybeStart(id); };
+  const changed = () => { saveDraft(id); if (!T.quiet) { pin(T.key); maybeStart(id); } };
   const M = await monacoReady;
   if (M) {
     const model = M.editor.createModel(code, MLANG[L.lang]);
@@ -859,17 +873,7 @@ BUILD.code = async T => {
     T.ed = {get: () => ta.value, set: v => { ta.value = v; }, setLang() {}, focus: () => ta.focus(), layout() {}};
   }
   T.focus = () => T.ed.focus();
-  T.draw = () => drawCrumb(T);
-  drawCrumb(T);
 };
-function drawCrumb(T) {
-  const id = T.id, P = PR[id], x = P.info, L = lo(id);
-  const done = isDone(id) && !L.sess;
-  const tg = shownTier(id);
-  $('.crumb', T.el).innerHTML = `${tg ? `<span class="tg" style="color:${tc(tg)}">${esc(tg)}</span>` : ''}<b>${id}</b><span>${esc(x.title)}</span>
-    <a class="ico" href="${esc(x.url)}" target="_blank" rel="noopener" data-act="boj" data-id="${id}" data-tip="백준에서 열기">${ci('link-external')}</a>
-    <span class="rs">${done ? '끝낸 문제예요' : esc(P.plan_reason || '')}</span>${done ? `<button class="ico tr" data-act="retry" data-id="${id}" data-tip="다시 풀기">${ci('debug-restart')}</button>` : ''}`;
-}
 const drafts = {};
 function saveDraft(id, now = false) {
   if (!drafts[id]) drafts[id] = debounce(() => {
@@ -922,6 +926,7 @@ async function setLang(id, lang) {
 const norm = s => String(s || '').replace(/\r/g, '').split('\n').map(l => l.trimEnd()).join('\n').trim();
 async function runCode(id) {
   const L = lo(id), T = TB[`code:${id}`];
+  pin(`code:${id}`, false);
   if (!T?.ed || L.run?.state === 'run') return;
   L.ptab = 'run'; L.run = {state: 'run'};
   if (!UI.panel) UI.panel = true;
@@ -981,6 +986,7 @@ function renderPanel() {
   }
 }
 async function verdict(id, v) {
+  pin(`code:${id}`);
   const L = lo(id), T = TB[`code:${id}`];
   if (!L.sess) { toast('코드를 치거나 타이머를 눌러 시작한 뒤에 기록할 수 있어요'); return; }
   if (v === 'GIVEUP' && !confirm('이 문제를 포기로 기록할까요? 코치가 풀이 방향을 알려줘요.')) return;
@@ -1016,7 +1022,9 @@ function drawFb(T, ch) {
   const finals = r.attempts.filter(a => isFinal(a.result)), last = finals.at(-1) || r.attempts.at(-1);
   const hints = (r.hints || []).filter(h => (h.round || 0) === Math.max(0, round(r) - 1));
   const L = lo(id), canRetry = r.status === 'done' && !L.sess;
+  const tg = shownTier(id);
   const top = `<div class="dtop">
+      ${tg ? `<span class="tg" style="color:${tc(tg)}">${esc(tg)}</span>` : ''}
       ${last ? `<span class="${last.result === 'AC' ? 'ok' : 'bad'}">${ci(last.result === 'AC' ? 'pass' : last.result === 'GIVEUP' ? 'circle-slash' : 'error')}${RL[last.result]}</span>
       <span>${ci('watch')}${fmt(last.elapsed_sec)} / ${x.target_min}:00</span>` : ''}
       ${hints.length ? `<span>${ci('lightbulb')}${Math.max(...hints.map(h => h.level))}단계</span>` : ''}
@@ -1285,7 +1293,7 @@ BUILD.set = async T => {
         ST.settings = await api('/api/settings', {[inp.dataset.s]: inp.value});
         const m = $('#savedMsg'); m.classList.remove('hidden'); clearTimeout(T.mt); T.mt = setTimeout(() => m.classList.add('hidden'), 1500);
         if (inp.dataset.s === 'handle') { await refreshState(); drawSync(T); }
-        renderTitle();
+        renderStatus();
       } catch (e) { toast(e.message); }
     }, inp.tagName === 'SELECT' || inp.type === 'date' ? 0 : 700);
     inp.addEventListener(inp.tagName === 'SELECT' || inp.type === 'date' ? 'change' : 'input', save);
@@ -1347,7 +1355,7 @@ function drawHints(id) {
   const hs = (r.hints || []).filter(h => (h.round || 0) === (locked ? rd - 1 : rd));
   const hst = r.hint_status || 'none', next = hs.length + 1;
   const bar = lv => `<span class="lvbar">${[1, 2, 3].map(i => `<i class="${i <= lv ? 'on' : ''}${i === lv + 1 && hst === 'running' ? ' fill' : ''}"></i>`).join('')}</span>`;
-  cb.innerHTML = `<div class="ctx">${id} ${esc(P.info.title)}</div>`
+  cb.innerHTML = `<div class="ctx">${id} ${esc(P.info.title)}${!isDone(id) && P.plan_reason ? `<br>${esc(P.plan_reason)}` : ''}</div>`
     + hs.map(h => `<div class="hint"><div class="lv">${bar(h.level)}${HL[h.level]}<span class="tm">${fmt(h.elapsed_sec)}</span></div><div class="md">${md(h.text)}</div></div>`).join('')
     + (hst === 'running' ? `<div class="hint"><div class="lv">${bar(hs.length)}${HL[next] || ''}</div>${skl(90, 4)}</div>` : '')
     + (hst === 'error' ? `<p class="errl">${ci('error')}힌트를 받지 못했어요: ${esc(r.hint_error)}</p>` : '')
@@ -1435,6 +1443,8 @@ function renderStatus() {
     if (L.run?.state === 'done') right += `<button class="${L.run.cls}" data-act="ptab" data-v="run">${ci(L.run.cls === 'ok' ? 'pass' : L.run.cls === 'bad' ? 'error' : 'check')}${esc(L.run.head)}</button>`;
     right += `<button data-act="langmenu" data-id="${id}" data-tip="언어">${esc(langLabel(L.lang))}</button>`;
   }
+  const days = examDays();
+  if (days != null) right += `<span data-tip="${esc(ST.settings.exam_name || '시험')}">${ci('calendar')}${days ? 'D-' + days : 'D-DAY'}</span>`;
   right += `<span data-tip="지금 수준" style="color:${tc(ST.global_tier)};font-weight:600">${esc(ST.global_tier || '')}</span>`;
   $('#status').innerHTML = left + '<span class="sp"></span>' + right;
 }
@@ -1471,7 +1481,7 @@ function palette() {
     $('li.on', ul)?.scrollIntoView({block: 'nearest'});
   };
   const close = () => { p.remove(); document.removeEventListener('pointerdown', out); };
-  const go = i => { const x = items[i]; if (!x) return; close(); openProblem(x.id); };
+  const go = i => { const x = items[i]; if (!x) return; close(); openProblem(x.id, {preview: true}); };
   const out = e => { if (!e.target.closest('#pal')) close(); };
   inp.addEventListener('input', () => { sel = 0; draw(); });
   inp.addEventListener('keydown', e => {
@@ -1490,8 +1500,8 @@ const ACT = {
   side: b => { if (UI.sideOpen && UI.side === b.dataset.v) UI.sideOpen = false; else { UI.side = b.dataset.v; UI.sideOpen = true; } render(); },
   toggle: b => { const v = b.dataset.v; if (v === 'side') UI.sideOpen = !UI.sideOpen; else if (v === 'panel') UI.panel = !UI.panel; else UI.s2 = UI.s2 ? null : (parseKey(UI.active || 'x').kind === 'code' ? 'hint' : 'qa'); render(); },
   sec: b => { UI.secClosed[b.dataset.v] = !UI.secClosed[b.dataset.v]; renderSide(); saveUI(); },
-  openq: b => openProblem(+b.dataset.id),
-  open: b => openTab(b.dataset.k),
+  openq: b => openProblem(+b.dataset.id, {preview: b.tagName !== 'BUTTON'}),  // a row click previews, ▶ keeps
+  open: b => openTab(b.dataset.k, {preview: b.dataset.k.startsWith('att:')}),
   opencode: b => openTab(`code:${b.dataset.id}`),
   tab: b => { UI.active = b.dataset.k; ensureTab(UI.active).then(() => { render(); TB[UI.active]?.focus?.(); }); },
   close: (b, e) => { e.stopPropagation(); closeTab(b.dataset.k); },
@@ -1500,20 +1510,21 @@ const ACT = {
   ptab: b => { const id = ctxId(); if (!id) return; lo(id).ptab = b.dataset.v; UI.panel = true; renderPanel(); renderTitle(); saveUI(); },
   verdict: b => verdict(ctxId(), b.dataset.v),
   timer: b => toggleTimer(+b.dataset.id),
-  boj: b => { const id = +b.dataset.id; if (!isDone(id) && !lo(id).sess) startSession(id); },
+  boj: async b => {
+    const id = +b.dataset.id;
+    if (qItem(id)?.status === 'done') return;
+    await openTab(`code:${id}`);
+    if (!isDone(id) && !lo(id).sess) startSession(id);
+  },
   langmenu: b => { const id = +b.dataset.id; menu(b, Object.entries(ST.langs).map(([k, v]) => ({label: v.label, icon: k === lo(id).lang ? 'check' : '', run: () => setLang(id, k)}))); },
   codemenu: b => {
-    const id = +b.dataset.id, x = qItem(id);
+    const id = +b.dataset.id;
     menu(b, [
       {label: '자동 정렬', icon: 'list-flat', k: 'Shift+Alt+F', run: () => { const ed = TB[`code:${id}`]?.eds[0]; ed?.focus(); ed?.getAction('editor.action.formatDocument')?.run(); }},
       {label: '백준에서 열기', icon: 'link-external', run: () => { window.open(info(id).url, '_blank', 'noopener'); if (!isDone(id) && !lo(id).sess) startSession(id); }},
       {label: '피드백 보기', icon: 'note', disabled: !PR[id]?.record.attempts.length, run: () => openTab(`fb:${id}`)},
-      '-',
-      {label: '건너뛰기', icon: 'debug-step-over', disabled: !x || x.status === 'done' || x.status === 'skipped', run: () => skip(id, true)},
     ]);
   },
-  skip: (b, e) => { e.stopPropagation(); skip(+b.dataset.id, true); },
-  unskip: (b, e) => { e.stopPropagation(); skip(+b.dataset.id, false); },
   refill: async () => {
     UI.refill = 'run'; renderSide();
     try { const r = await api('/api/plan/refill', {}); await refreshState(); if (!r.added?.length) toast(r.reason || '새 문제를 찾지 못했어요'); else UI.refillDone = true; }
@@ -1553,19 +1564,26 @@ const ACT = {
   'code-': () => setCode(codeSize - 1),
   pick: () => {},
 };
-async function skip(id, on) {
-  try { await api('/api/skip', {id, skip: on}); await refreshState(); } catch (e) { toast(e.message); }
-  if (PR[id]) await loadProb(id);
-  render();
-}
+// middle click on a tab closes it (mousedown is stopped so the browser doesn't start autoscroll)
+document.addEventListener('mousedown', e => { if (e.button === 1 && e.target.closest('.tab')) e.preventDefault(); });
+document.addEventListener('auxclick', e => {
+  const tab = e.button === 1 && e.target.closest('.tab');
+  if (tab) { e.preventDefault(); closeTab(tab.dataset.k); }
+});
 document.addEventListener('click', e => {
+  // second click of a double-click keeps the tab (the first click re-renders the list, so no dblclick event arrives)
+  if (e.detail === 2) {
+    const row = e.target.closest('.row[data-act=openq]'), tab = e.target.closest('.tab'), att = e.target.closest('.att[data-k]');
+    if (row && !e.target.closest('button,a')) { openProblem(+row.dataset.id); return; }
+    if (tab && !e.target.closest('.x')) { pin(tab.dataset.k); return; }
+    if (att) { openTab(att.dataset.k); return; }
+  }
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
   if (b.tagName === 'A' && b.dataset.act !== 'boj') e.preventDefault();
   const f = ACT[b.dataset.act];
   if (f) f(b, e);
 });
-$('#cmd').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); palette(); } });
 document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
   if (e.key === 'Escape') { closeMenu(); }
@@ -1578,6 +1596,40 @@ document.addEventListener('keydown', e => {
   else if (ctrl && !e.altKey && !e.shiftKey && e.key === '0') { e.preventDefault(); setCode(CODE_DEF); }
   else if (ctrl && e.key === 'Enter' && parseKey(UI.active || 'x').kind === 'code') { e.preventDefault(); runCode(ctxId()); }
 });
+
+/* tooltips: below the element (right of it in the activity bar), flipped above near the bottom edge, kept inside the window */
+const tipEl = Object.assign(document.createElement('div'), {className: 'tip'});
+tipEl.setAttribute('role', 'tooltip');
+document.body.append(tipEl);
+let tipFor = null, tipT = 0, tipLast = 0;
+function showTip(el) {
+  const text = el.dataset.tip; if (!text || !el.isConnected) return;
+  tipEl.textContent = text; tipEl.style.left = '0px'; tipEl.style.top = '0px'; tipEl.classList.add('on');
+  const r = el.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight, g = 6;
+  let x, y;
+  if (el.closest('.act')) { x = r.right + g; y = r.top + r.height / 2 - h / 2; }
+  else {
+    x = r.left + r.width / 2 - w / 2;
+    y = r.bottom + g + h > innerHeight - 4 ? r.top - g - h : r.bottom + g;
+  }
+  tipEl.style.left = `${Math.max(4, Math.min(x, innerWidth - w - 4))}px`;
+  tipEl.style.top = `${Math.max(4, Math.min(y, innerHeight - h - 4))}px`;
+}
+function hideTip() { clearTimeout(tipT); if (tipEl.classList.contains('on')) tipLast = Date.now(); tipEl.classList.remove('on'); tipFor = null; }
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest?.('[data-tip]');
+  if (el === tipFor) return;
+  hideTip();
+  if (!el) return;
+  tipFor = el;
+  // the first tooltip waits a moment; moving straight to a neighbour shows it at once
+  tipT = setTimeout(() => showTip(el), Date.now() - tipLast < 500 ? 0 : 450);
+});
+document.addEventListener('mouseout', e => { if (tipFor && !tipFor.contains(e.relatedTarget)) hideTip(); });
+document.addEventListener('pointerdown', hideTip, true);
+document.addEventListener('scroll', hideTip, true);
+document.addEventListener('focusin', e => { const el = e.target.closest?.('[data-tip]'); if (el && el.matches(':focus-visible')) { hideTip(); tipFor = el; showTip(el); } });
+document.addEventListener('focusout', () => hideTip());
 
 /* selecting text in a document quotes it into a question */
 const pickBtn = Object.assign(document.createElement('button'), {className: 'btn pick hidden', type: 'button'});
@@ -1657,6 +1709,7 @@ async function boot() {
   }
   UI.tabs = UI.tabs.filter(k => /^(code|fb|sol|prac|att):\d+(:\d+)?$|^(set|overall)$/.test(k));
   if (UI.active && !UI.tabs.includes(UI.active)) UI.active = UI.tabs[0] || null;
+  if (!UI.tabs.includes(UI.preview)) UI.preview = null;
   render();
   // build the active tab first, then the rest
   if (UI.active) await ensureTab(UI.active);
