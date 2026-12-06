@@ -24,7 +24,7 @@
   --t-kw:#D49BB0; --t-ty:#A9C795; --t-str:#D8BB7E; --t-num:#E09A7A; --t-com:#6E6E69; --t-del:#9A9A94; --t-dir:#B9A0C9;
 }
 *{box-sizing:border-box;margin:0;padding:0;corner-shape:squircle}
-.tdot,.ring,.sk,.bar,.bar i,.lvbar i,.prog::before,.sash::before{corner-shape:round}
+.tdot,.ring,.sk,.pt i,.rb i,.lvbar i,.prog::before,.sash::before{corner-shape:round}
 html,body{height:100%;background:var(--frame);color:var(--ink);font:13px/1.45 var(--ui);font-feature-settings:"tnum";-webkit-font-smoothing:antialiased;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:disabled{cursor:default;opacity:.45}
@@ -90,14 +90,6 @@ input,textarea,select{font:inherit;color:inherit}
 .vi{font-size:14px!important;justify-self:center}
 .vi.ac{color:var(--ac)} .vi.wa{color:var(--wa)} .vi.mu{color:var(--mute)}
 .emp{padding:6px 12px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:10px;color:var(--mute);font-size:12.5px}
-.trk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:7px 8px 8px 12px;align-items:center;border-radius:var(--r-s)}
-.trk:hover{background:var(--hover)}
-.trk .nm{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.trk .tg{font-size:11.5px;font-weight:600;color:var(--c)}
-.bar{grid-column:1/-1;height:3px;background:var(--line);position:relative;border-radius:2px}
-.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--c);border-radius:2px;opacity:.7}
-.figs{display:flex;gap:18px;padding:6px 12px 10px;color:var(--mute);font-size:12px}
-.figs b{display:block;color:var(--ink);font-size:16px;font-weight:500}
 
 /* editor area */
 .center{flex:1;display:flex;flex-direction:column;min-width:0}
@@ -177,7 +169,7 @@ input,textarea,select{font:inherit;color:inherit}
 
 /* documents */
 .doc{overflow:auto}
-.doc article{max-width:72ch;margin:0 auto;padding:28px 32px 80px;font-size:14px;line-height:1.75}
+.doc article{max-width:var(--doc-w,72ch);margin:0 auto;padding:28px 32px 80px;font-size:14px;line-height:1.75}
 .dtop{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;color:var(--mute);font-size:12.5px}
 .dtop .codicon{font-size:14px}
 .dtop span{display:flex;align-items:center;gap:5px}
@@ -263,6 +255,60 @@ pre.code code{background:none;border:0;padding:0;font:inherit}
 .tk-kw{color:var(--t-kw)} .tk-ty{color:var(--t-ty)} .tk-str{color:var(--t-str)} .tk-num{color:var(--t-num)} .tk-com{color:var(--t-com);font-style:italic} .tk-del{color:var(--t-del)} .tk-dir{color:var(--t-dir)}
 
 /* settings */
+/* 실력 tab: outcome colours are an ordered status scale (good, neutral, warning, critical); shapes carry it too */
+.skv{overflow:auto;--o-easy:#7DBB8A;--o-ok:#6A6A65;--o-str:#E3C068;--o-fail:var(--wa)}
+.skw{padding:34px 40px 80px;container-type:inline-size}
+.skh{display:flex;flex-wrap:wrap;align-items:stretch;gap:28px 52px;margin:0 12px 40px}
+.skhd{display:flex;flex-direction:column;justify-content:space-between;gap:18px}
+.gt{font-size:48px;line-height:.86;font-weight:650;color:var(--g);letter-spacing:-.03em;margin-top:-.04em}
+.fig{display:flex;gap:30px}
+.fig>div{display:flex;flex-direction:column;gap:5px}
+.fig b{font-size:18px;line-height:1;font-weight:500;color:var(--ink)}
+.fig span{font-size:12px;line-height:1;color:var(--mute)}
+.cal{flex:1 1 360px;min-width:0;position:relative;padding-top:17px;--cs:11px}
+.cal .mo{position:absolute;top:0;font-size:11px;line-height:1;color:var(--faint);white-space:nowrap}
+.cal .gr{display:grid;grid-template-rows:repeat(7,var(--cs));grid-auto-flow:column;grid-auto-columns:var(--cs);gap:3px;justify-content:end}
+.cal i{display:block;width:var(--cs);height:var(--cs);border-radius:3px;background:var(--input)}
+.cal .lg i{width:11px;height:11px}
+.cal i.l1{background:color-mix(in oklab,var(--g) 32%,var(--input))}
+.cal i.l2{background:color-mix(in oklab,var(--g) 56%,var(--input))}
+.cal i.l3{background:color-mix(in oklab,var(--g) 78%,var(--input))}
+.cal i.l4{background:var(--g)}
+.cal i.td{outline:1px solid var(--mute);outline-offset:1px}
+.cal i.fu{visibility:hidden}
+.cal .lg{display:flex;align-items:center;justify-content:flex-end;gap:3px;margin-top:9px;font-size:11px;line-height:1;color:var(--faint)}
+.cal .lg span{margin:0 3px}
+.tk{--bgc:var(--editor);display:grid;grid-template-columns:minmax(110px,200px) 30px minmax(150px,1fr) 34px minmax(92px,160px) 34px 70px;align-items:center;gap:0 18px;padding:0 12px;border-radius:var(--r-m)}
+.tk.hd{height:26px;font-size:11.5px;color:var(--faint)}
+.tk.hd span{width:max-content}
+.tk.hd .n{justify-self:end}
+.tk.rw{height:54px}
+.tk.rw:hover{--bgc:var(--hover);background:var(--hover)}
+.tk .nm{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk .tg{font-size:12.5px;font-weight:600;color:var(--c)}
+.tk .n{text-align:right;color:var(--ink2);white-space:nowrap}
+.tk .n s{text-decoration:none;color:var(--faint)}
+.tk .n.over{color:var(--wa)}
+.tk.off .nm,.tk.off .n{color:var(--faint)}
+.tk.off .tg{color:var(--faint);font-weight:500}
+.ch{position:relative;height:36px}
+.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ch .ln{fill:none;stroke:var(--mute);stroke-width:1.5px;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.tk.off .ch .ln{stroke:var(--line2);stroke-dasharray:2 4}
+.ch .gl{stroke:var(--line);stroke-width:1px;vector-effect:non-scaling-stroke}
+.pt{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;display:grid;place-items:center;border-radius:var(--r-s);cursor:pointer}
+.pt i{width:8px;height:8px;border-radius:50%;background:var(--o);box-shadow:0 0 0 2px var(--bgc)}
+.pt.struggle i{width:7px;height:7px;border-radius:1.5px;transform:rotate(45deg)}
+.pt.fail i{position:relative;background:none;box-shadow:none}
+.pt.fail i::before,.pt.fail i::after{content:"";position:absolute;left:-1px;right:-1px;top:3px;height:2px;border-radius:1px;background:var(--o);transform:rotate(45deg)}
+.pt.fail i::after{transform:rotate(-45deg)}
+.pt:hover i,.pt:focus-visible i{scale:1.3}
+.rb{display:flex;gap:2px;height:6px}
+.rb i{min-width:4px;border-radius:3px;background:var(--o)}
+.lgd{display:flex;flex-wrap:wrap;gap:8px 20px;padding:18px 12px 0;font-size:12px;color:var(--mute)}
+.lgd span{display:inline-flex;align-items:center;gap:7px}
+.lgd .pt{position:static;margin:0;width:10px;height:10px;cursor:default}
+@container (max-width:760px){.tk{grid-template-columns:minmax(90px,150px) 30px minmax(120px,1fr) 34px 72px}.tk .c6,.tk .c7{display:none}}
 .setv{overflow:auto}
 .setw{max-width:680px;padding:26px 40px 80px}
 .setw h3{font-size:12.5px;font-weight:600;color:var(--mute);padding-bottom:8px;border-bottom:1px solid var(--line);margin:30px 0 6px}
@@ -289,9 +335,8 @@ select.in,.in.sm{width:170px}
 .side2{flex:none;display:grid;grid-template-rows:30px minmax(0,1fr) auto}
 .side2 .hd{display:flex;align-items:center;gap:2px;padding:0 6px 0 14px}
 .side2 .tt{display:flex;gap:16px;height:100%}
-.side2 .tt button{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12.5px;font-weight:600}
-.side2 .tt button.on{color:var(--ink)}
-.side2 .tt button .n{font-weight:400;color:var(--faint)}
+.side2 .tt>span{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:12.5px;font-weight:600}
+.side2 .tt .n{font-weight:400;color:var(--faint)}
 .side2 .sp{flex:1}
 .cb{overflow:auto;padding:6px 14px 16px;display:flex;flex-direction:column;gap:18px}
 .cb .ctx{color:var(--faint);font-size:12px;margin-bottom:-6px}
@@ -376,7 +421,7 @@ select.in,.in.sm{width:170px}
     <nav class="act" id="act" aria-label="보기">
       <button data-act="side" data-v="plan" data-tip="계획" aria-label="계획"><i class="codicon codicon-list-unordered"></i></button>
       <button data-act="side" data-v="log" data-tip="지난 풀이" aria-label="지난 풀이"><i class="codicon codicon-history"></i></button>
-      <button data-act="side" data-v="ladder" data-tip="실력" aria-label="실력"><i class="codicon codicon-graph-line"></i></button>
+      <button data-act="open" data-k="skill" data-tip="실력" aria-label="실력"><i class="codicon codicon-graph-line"></i></button>
       <span class="gap"></span>
       <button class="last" data-act="open" data-k="set" data-tip="설정" aria-label="설정"><i class="codicon codicon-settings-gear"></i></button>
     </nav>
@@ -525,6 +570,7 @@ const LO = {};                 // id -> local per-problem state (examples, memo,
 const TB = {};                 // tab key -> {key, kind, id, n, el, draw, dispose[]}
 const UI = Object.assign({side: 'plan', sideOpen: true, panel: true, s2: null, secClosed: {},
   w: {side: 250, s2: 360, panel: 230}, tabs: [], active: null, preview: null}, store.get('ui.v2', {}));
+if (UI.side === 'ladder') UI.side = 'plan';  // the 실력 view moved from the sidebar to a tab
 const saveUI = debounce(() => store.set('ui.v2', {side: UI.side, sideOpen: UI.sideOpen, panel: UI.panel, s2: UI.s2, secClosed: UI.secClosed, w: UI.w, tabs: UI.tabs, active: UI.active, preview: UI.preview}), 300);
 
 const CODE_MIN = 11, CODE_MAX = 26, CODE_DEF = 14;
@@ -538,6 +584,16 @@ function setCode(n) {
   Object.values(TB).forEach(t => t.onCodeSize?.());
 }
 document.documentElement.style.setProperty('--code', codeSize + 'px');
+
+// line length of the feedback and overall-review documents (a view preference, so it lives in localStorage)
+const DOC_W = {'72ch': '기본', '90ch': '넓게', '112ch': '더 넓게', none: '꽉 채움'};
+let docW = DOC_W[store.get('docWidth')] ? store.get('docWidth') : '72ch';
+function setDocW(v) {
+  docW = DOC_W[v] ? v : '72ch';
+  store.set('docWidth', docW === '72ch' ? null : docW);
+  document.documentElement.style.setProperty('--doc-w', docW);
+}
+document.documentElement.style.setProperty('--doc-w', docW);
 
 const parseKey = k => { const [kind, id, n] = k.split(':'); return {kind, id: id ? +id : null, n: n ? +n : null}; };
 const ctxId = () => UI.active ? parseKey(UI.active).id : null;
@@ -684,7 +740,7 @@ function renderTitle() {
 }
 
 /* ---------- sidebar ---------- */
-const SIDE_T = {plan: '계획', log: '지난 풀이', ladder: '실력'};
+const SIDE_T = {plan: '계획', log: '지난 풀이'};
 function rowHtml(x, right = '', cls = '', act = 'openq') {
   return `<div class="row ${cls}" ${act ? `data-act="${act}" data-id="${x.id}"` : ''}><i class="tdot" style="background:${tierKnown(x.id) ? tc(x.tier) : 'var(--faint)'}"></i><span class="id">${x.id}</span><span class="t">${esc(x.title)}</span><span class="r">${right}</span></div>`;
 }
@@ -694,6 +750,7 @@ function sec(key, title, n, body) {
 }
 function renderSide() {
   $$('#act [data-act=side]').forEach(b => b.classList.toggle('on', UI.sideOpen && b.dataset.v === UI.side));
+  $('#act [data-k=skill]').classList.toggle('on', UI.active === 'skill');
   $('#side').classList.toggle('hidden', !UI.sideOpen); $('#sashL').classList.toggle('hidden', !UI.sideOpen);
   $('#side').style.width = UI.w.side + 'px';
   if (!ST || !UI.sideOpen) return;
@@ -723,15 +780,6 @@ function renderSide() {
     el.innerHTML = done.length ? done.map(x => {
       return `<div class="row" data-act="openq" data-id="${x.id}" style="grid-template-columns:14px 46px minmax(0,1fr) auto">${icon(x)}<span class="id">${x.id}</span><span class="t">${esc(x.title)}</span><span class="r">${fmt(x.last_elapsed)}</span></div>`;
     }).join('') : `<div class="emp">아직 푼 문제가 없어요</div>`;
-  } else if (UI.side === 'ladder') {
-    n = ST.global_tier || '';
-    const st = ST.stats;
-    hdBtns = `<button class="ico tr" data-act="open" data-k="overall" data-tip="전체 리뷰">${ST.overall.status === 'running' ? spin() : ci('sparkle')}</button>`;
-    el.innerHTML = `<div class="figs"><span><b>${st.solved}</b>맞힘</span><span><b>${st.today}</b>오늘</span><span><b>${st.avg_min ?? '–'}</b>평균 분</span></div>`
-      + ST.ladder.map(t => {
-        const p = Math.max(0, Math.min(100, (t.level - 5) / 13 * 100));
-        return `<div class="trk" style="--c:${tc(t.tier)}" data-tip="${t.rounds ? t.rounds + '번 풀었음' : '아직 안 풀었음'}"><span class="nm">${esc(t.name)}</span><span class="tg">${t.tier}</span><div class="bar"><i style="width:${p}%"></i></div></div>`;
-      }).join('');
   }
   $('#sideHd').innerHTML = `${SIDE_T[UI.side]}<span class="n">${n}</span><span class="sp"></span>${hdBtns}`;
 }
@@ -749,6 +797,7 @@ function tabMeta(k) {
     case 'att': return {icon: 'history', label: `${id} #${n}`, tip: `${n}번째 제출`, busy};
     case 'set': return {icon: 'settings-gear', label: '설정', busy};
     case 'overall': return {icon: 'sparkle', label: '전체 리뷰', busy};
+    case 'skill': return {icon: 'graph-line', label: '실력', busy};
   }
   return {icon: 'file', label: k};
 }
@@ -768,6 +817,8 @@ function renderTabs() {
   document.documentElement.style.setProperty('--tier', id ? accent(id) : ST?.next ? accent(ST.next) : NEUTRAL);
   T?.eds?.forEach(e => e.layout?.());
   $('.tab.on')?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  const S = TB.skill;  // the 실력 tab refetches when the state has changed since it last loaded
+  if (S?.load && UI.active === 'skill' && S.st !== ST && !S.loading) S.load();
 }
 function tabActions(k) {
   if (!k) return '';
@@ -776,6 +827,7 @@ function tabActions(k) {
   if (kind === 'code') return b('run', 'play', '실행  Ctrl+Enter', 'go') + b('codemenu', 'ellipsis', '더 보기');
   if (kind === 'fb' && r && r.attempts.length && r.feedback_status !== 'running') return b('refb', 'refresh', '피드백 다시 받기');
   if (kind === 'sol' && r) return (P.solution ? b('practice', 'keyboard', '따라 치기') : '') + (r.solution_status !== 'running' && r.attempts.length && (r.status === 'done' || P.solution) ? b('resol', 'refresh', P.solution ? '모범 답안 다시 만들기' : '모범 답안 만들기') : '');
+  if (kind === 'skill') return `<button class="ico tr" data-act="open" data-k="overall" data-tip="전체 리뷰">${ST?.overall.status === 'running' ? spin() : ci('sparkle')}</button>`;
   if (kind === 'overall' && ST?.overall.status !== 'running') return `<button class="ico tr" data-act="reoverall" data-tip="전체 리뷰 다시 받기">${ci('refresh')}</button>`;
   return '';
 }
@@ -1281,6 +1333,8 @@ BUILD.set = async T => {
     <h3>코드</h3>
     <div class="it"><div class="lb">언어</div><div class="ds">새로 여는 문제에 쓸 언어예요.</div><div class="ctl"><select class="in" data-s="language">${Object.entries(ST.langs).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('')}</select></div></div>
     <div class="it"><div class="lb">글자 크기</div><div class="ctl"><div class="step"><button data-act="code-" data-tip="작게  Ctrl+-">${ci('remove')}</button><span class="cs-val">${codeSize}</span><button data-act="code+" data-tip="크게  Ctrl+=">${ci('add')}</button></div></div></div>
+    <h3>화면</h3>
+    <div class="it"><div class="lb">문서 너비</div><div class="ds">피드백과 전체 리뷰 글의 한 줄 길이예요.</div><div class="ctl"><select class="in" id="docW">${Object.entries(DOC_W).map(([k, v]) => `<option value="${k}" ${k === docW ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
     <h3>solved.ac</h3>
     <div class="it"><div class="lb">백준 아이디</div><div class="ds">이미 맞힌 문제를 계획과 추천에서 빼요.</div><div class="ctl"><input class="in sm" data-s="handle" spellcheck="false"></div></div>
     <div class="it"><div class="lb">동기화</div><div class="ctl acct" id="syncRow"></div></div>
@@ -1297,6 +1351,10 @@ BUILD.set = async T => {
       } catch (e) { toast(e.message); }
     }, inp.tagName === 'SELECT' || inp.type === 'date' ? 0 : 700);
     inp.addEventListener(inp.tagName === 'SELECT' || inp.type === 'date' ? 'change' : 'input', save);
+  });
+  $('#docW', T.el).addEventListener('change', e => {
+    setDocW(e.target.value);
+    const m = $('#savedMsg'); m.classList.remove('hidden'); clearTimeout(T.mt); T.mt = setTimeout(() => m.classList.add('hidden'), 1500);
   });
   T.draw = () => drawSync(T);
   drawSync(T);
@@ -1335,18 +1393,116 @@ async function startOverall() {
   TB.overall?.draw({}); render();
 }
 
+/* ================= 실력 tab ================= */
+const OUTS = ['easy', 'ok', 'struggle', 'fail'];
+const OUT = {easy: ['쉬움', '힌트 없이 목표 시간 안에 맞힘'], ok: ['보통', '1단계 힌트까지 보고 목표 시간 안에 맞힘'],
+  struggle: ['고전', '2단계 이상 힌트, 다른 풀이 참고, 또는 목표 시간 초과'], fail: ['실패', '포기']};
+const OC = {easy: 'var(--o-easy)', ok: 'var(--o-ok)', struggle: 'var(--o-str)', fail: 'var(--o-fail)'};
+const mark = o => `<span class="pt ${o}" style="--o:${OC[o]}"><i></i></span>`;
+BUILD.skill = async T => {
+  T.el.classList.add('skv');
+  T.el.innerHTML = `<div class="skw"></div>`;
+  T.load = async () => {
+    T.st = ST; T.loading = true;
+    try { T.data = await api('/api/skill'); T.err = null; } catch (e) { T.err = e.message; }
+    T.loading = false;
+    const first = !T.shown; drawSkill(T);
+    if (first && T.data) { T.shown = true; reveal($('.skt', T.el)); }
+  };
+  T.draw = () => drawSkill(T);
+  const ro = new ResizeObserver(() => T.data && fillCal(T));
+  ro.observe(T.el); T.dispose.push(() => ro.disconnect());
+  await T.load();
+};
+function drawSkill(T) {
+  const D = T.data, w = $('.skw', T.el);
+  if (!D) { w.innerHTML = T.err ? `<p class="errl">${ci('error')}${esc(T.err)}</p>` : ''; return; }
+  T.el.style.setProperty('--g', tc(D.global_tier));
+  const st = ST.stats, u = ST.sync.user;
+  const figs = [[st.solved, '맞힘'], [st.avg_min != null ? st.avg_min + '분' : '–', '평균 시간'], [st.today, '오늘']];
+  const hero = `<div class="skh"><div class="skhd"><div class="gt" data-tip="지금 수준">${esc(D.global_tier)}</div>
+    <div class="fig">${figs.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}${u ? `<div data-tip="solved.ac ${esc(ST.settings.handle)}  ${u.solved_count}문제"><b style="color:${tc(u.tier)}">${esc(u.tier)}</b><span>solved.ac</span></div>` : ''}</div></div>
+    <div class="cal"></div></div>`;
+  // practised tracks first; every chart shares one level scale and one round spacing so rows compare
+  const tr = [...D.tracks].sort((a, b) => (b.rounds > 0) - (a.rounds > 0) || b.rounds - a.rounds);
+  const lv = tr.flatMap(t => [t.start, t.level, ...t.history.flatMap(h => [h.before, h.after])]);
+  const lo = Math.min(...lv) - .7, hi = Math.max(...lv) + .7, H = 36;
+  const N = Math.max(8, ...tr.map(t => t.rounds)) + 1;
+  const X = i => i / N * 100, Y = l => +((hi - l) / (hi - lo) * H).toFixed(2);
+  const grid = Array.from({length: Math.floor(hi) - Math.ceil(lo) + 1}, (_, i) => Math.ceil(lo) + i).map(l => `<path class="gl" d="M0 ${Y(l)}H100"/>`).join('');
+  const row = t => {
+    const off = !t.rounds;
+    // an untouched track has no history; its start tier is in the tier column, so its dashed line sits mid-row
+    let d = `M0 ${off ? H / 2 : Y(t.start)}`, pts = '';
+    t.history.forEach((h, i) => {
+      const x = X(i + 1);
+      d += `H${x}V${Y(h.after)}`;
+      const move = h.after === h.before ? `${LVT(h.before)} 그대로` : `${LVT(h.before)} → ${LVT(h.after)}`;
+      const tip = `${h.id} ${h.title}\n${h.tier}  ${RL[h.result]}  ${h.min}분 / 목표 ${h.target_min}분\n${h.hint ? `힌트 ${h.hint}단계` : '힌트 없음'}${h.peeked ? ', 다른 풀이 봄' : ''}  →  ${OUT[h.outcome][0]}\n단계 ${move}  ·  ${h.at.slice(5, 10).replace('-', '/')}`;
+      pts += `<span class="pt ${h.outcome}" style="left:${x}%;top:${Y(h.before)}px;--o:${OC[h.outcome]}" tabindex="0" data-act="openq" data-id="${h.id}" data-tip="${esc(tip)}"><i></i></span>`;
+    });
+    d += off ? 'H100' : `H${X(t.rounds + .5)}`;
+    const up = t.need === 1 ? '다음에 쉬움이면 한 단계 올라가요' : `쉬움 2번 연속이면 한 단계 올라가요 (지금 ${t.streak}번)`;
+    const nmTip = `${t.name}\n${off ? '아직 안 풀었어요. 이 단계에서 시작해요' : `${t.rounds}문제 풀었어요\n${up}`}`;
+    const rb = off ? '' : `<div class="rb" data-tip="${esc(OUTS.map(o => `${OUT[o][0]} ${t.outcomes[o]}`).join('\n'))}">${OUTS.filter(o => t.outcomes[o]).map(o => `<i style="flex:${t.outcomes[o]};--o:${OC[o]}"></i>`).join('')}</div>`;
+    const hint = off ? '–' : ((t.hints[1] + 2 * t.hints[2] + 3 * t.hints[3]) / t.rounds).toFixed(1);
+    const hintTip = off ? '' : `힌트 없음 ${t.hints[0]}\n1단계 ${t.hints[1]}\n2단계 ${t.hints[2]}\n3단계 ${t.hints[3]}`;
+    const time = t.avg_min == null ? '–' : `${t.avg_min}<s>/${t.target_min}분</s>`;
+    return `<div class="tk rw ${off ? 'off' : ''}" style="--c:${tc(t.tier)}">
+      <span class="nm" data-tip="${esc(nmTip)}">${esc(t.name)}</span><span class="tg">${t.tier}</span>
+      <div class="ch"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true">${off ? '' : grid}<path class="ln" d="${d}"/></svg>${pts}</div>
+      <span class="n">${t.rounds || '–'}</span>${rb || '<span class="n" style="text-align:left">–</span>'}
+      <span class="n c6" ${hintTip ? `data-tip="${hintTip}"` : ''}>${hint}</span><span class="n c7 ${t.avg_min > t.target_min ? 'over' : ''}">${time}</span></div>`;
+  };
+  w.innerHTML = hero + `<div class="skt">
+    <div class="tk hd"><span>유형</span><span>단계</span><span data-tip="한 칸이 한 문제예요.\n점은 풀 때의 단계, 선은 결과로 바뀐 단계예요.">변화</span><span class="n">풀이</span><span>결과</span><span class="n c6" data-tip="문제당 평균 힌트 단계 (0~3)">힌트</span><span class="n c7" data-tip="맞힌 문제의 평균 시간 / 목표 시간">시간</span></div>
+    ${tr.map(row).join('')}</div>
+    <div class="lgd">${OUTS.map(o => `<span data-tip="${OUT[o][1]}">${mark(o)}${OUT[o][0]}</span>`).join('')}</div>`;
+  fillCal(T);
+}
+// as many weeks as fit (up to a year), cells 10-13px; the tier grows to the calendar's height beside it
+function fillCal(T) {
+  const el = $('.cal', T.el), D = T.data; if (!el || !el.clientWidth) return;
+  const W = el.clientWidth + 3, weeks = Math.max(8, Math.min(53, Math.floor(W / 13))), cs = Math.max(10, Math.min(13, Math.floor(W / weeks) - 3));
+  if (el.dataset.k !== `${weeks}:${cs}:${D.today}` || T.calD !== D) {
+    el.dataset.k = `${weeks}:${cs}:${D.today}`; T.calD = D;
+    el.style.setProperty('--cs', cs + 'px');
+    el.innerHTML = calHtml(D, weeks, cs);
+  }
+  const hd = $('.skhd', T.el), gt = $('.gt', T.el), fig = $('.fig', T.el);
+  const beside = el.offsetTop < hd.offsetTop + 4;  // wrapped below on a narrow tab
+  gt.style.fontSize = beside ? Math.max(48, (el.offsetHeight - fig.offsetHeight - 18) / .86) + 'px' : '';
+}
+function calHtml(D, weeks, cs) {
+  const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const today = new Date(D.today + 'T00:00'), start = new Date(today);
+  start.setDate(start.getDate() - start.getDay() - 7 * (weeks - 1));
+  const end = new Date(today); end.setDate(end.getDate() + 6 - end.getDay());
+  let cells = '', mos = '', lastCol = -9;
+  for (let d = new Date(start), i = 0; d <= end; d.setDate(d.getDate() + 1), i++) {
+    const key = ymd(d), n = D.days[key] || 0, col = Math.floor(i / 7);
+    if (d.getDay() === 0 && (i === 0 || d.getDate() <= 7) && col - lastCol > 2) { mos += `<span class="mo" style="right:${(weeks - 1 - col) * (cs + 3) + cs}px;transform:translateX(100%)">${d.getMonth() + 1}월</span>`; lastCol = col; }
+    if (d > today) { cells += '<i class="fu"></i>'; continue; }
+    cells += `<i class="l${Math.min(n, 4)}${key === D.today ? ' td' : ''}" data-tip="${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})\n${n ? n + '문제' : '안 풀었어요'}"></i>`;
+  }
+  return `${mos}<div class="gr">${cells}</div><div class="lg"><span>0</span>${[0, 1, 2, 3, 4].map(l => `<i class="l${l}"></i>`).join('')}<span>4+</span></div>`;
+}
+
 /* ================= coach side panel: 힌트 / 질문 ================= */
+// The coach panel shows one thing per problem: hints while it is being solved (hints feed the ladder),
+// questions once it is finished (a question mid-solve would be help the ladder never sees).
+const s2Mode = id => id && isDone(id) && !lo(id).sess ? 'qa' : 'hint';
 function renderS2() {
   $('#side2').classList.toggle('hidden', !UI.s2); $('#sashR').classList.toggle('hidden', !UI.s2);
   $('#side2').style.width = UI.w.s2 + 'px';
   if (!UI.s2) return;
-  const id = ctxId(), P = id ? PR[id] : null;
+  const id = ctxId(), P = id ? PR[id] : null, mode = P ? s2Mode(id) : null;
   const nq = P ? (P.qa?.messages || []).filter(m => m.role === 'me').length : 0;
-  $('#s2tabs').innerHTML = `<button data-act="s2" data-v="hint" class="${UI.s2 === 'hint' ? 'on' : ''}">힌트</button><button data-act="s2" data-v="qa" class="${UI.s2 === 'qa' ? 'on' : ''}">질문${nq ? `<span class="n">${nq}</span>` : ''}</button>`;
+  $('#s2tabs').innerHTML = !mode ? '' : mode === 'hint' ? `<span class="on">힌트</span>` : `<span class="on">질문${nq ? `<span class="n">${nq}</span>` : ''}</span>`;
   const cb = $('#cb'), ask = $('#ask');
-  $('#s2acts').innerHTML = UI.s2 === 'qa' && P?.qa?.messages?.length && P.qa.status !== 'running' ? `<button class="ico tr" data-act="qaclear" data-id="${id}" data-tip="대화 지우기">${ci('clear-all')}</button>` : '';
-  if (!P) { cb.innerHTML = `<div class="center-msg" style="height:auto;padding-top:40px">문제를 열면 힌트와 질문을 쓸 수 있어요</div>`; ask.innerHTML = ''; return; }
-  if (UI.s2 === 'hint') { drawHints(id); ask.innerHTML = ''; }
+  $('#s2acts').innerHTML = mode === 'qa' && P?.qa?.messages?.length && P.qa.status !== 'running' ? `<button class="ico tr" data-act="qaclear" data-id="${id}" data-tip="대화 지우기">${ci('clear-all')}</button>` : '';
+  if (!P) { cb.innerHTML = `<div class="center-msg" style="height:auto;padding-top:40px">풀고 있는 문제는 힌트를, 끝낸 문제는 질문을 쓸 수 있어요</div>`; ask.innerHTML = ''; return; }
+  if (mode === 'hint') { drawHints(id); ask.innerHTML = ''; }
   else drawQA(id);
 }
 function drawHints(id) {
@@ -1414,8 +1570,9 @@ async function sendQA(id, retry = false) {
 }
 function quoteInto(id, text) {
   if (!id || !text) return;
+  if (s2Mode(id) !== 'qa') { toast('문제를 끝낸 뒤에 질문할 수 있어요. 지금은 힌트를 써요'); return; }
   lo(id).quote = text.replace(/\n{3,}/g, '\n\n').slice(0, 1500);
-  UI.s2 = 'qa'; render();
+  UI.s2 = 'open'; render();
   $('#qaIn')?.focus();
 }
 
@@ -1498,7 +1655,7 @@ function palette() {
 /* ================= actions ================= */
 const ACT = {
   side: b => { if (UI.sideOpen && UI.side === b.dataset.v) UI.sideOpen = false; else { UI.side = b.dataset.v; UI.sideOpen = true; } render(); },
-  toggle: b => { const v = b.dataset.v; if (v === 'side') UI.sideOpen = !UI.sideOpen; else if (v === 'panel') UI.panel = !UI.panel; else UI.s2 = UI.s2 ? null : (parseKey(UI.active || 'x').kind === 'code' ? 'hint' : 'qa'); render(); },
+  toggle: b => { const v = b.dataset.v; if (v === 'side') UI.sideOpen = !UI.sideOpen; else if (v === 'panel') UI.panel = !UI.panel; else UI.s2 = UI.s2 ? null : 'open'; render(); },
   sec: b => { UI.secClosed[b.dataset.v] = !UI.secClosed[b.dataset.v]; renderSide(); saveUI(); },
   openq: b => openProblem(+b.dataset.id, {preview: b.tagName !== 'BUTTON'}),  // a row click previews, ▶ keeps
   open: b => openTab(b.dataset.k, {preview: b.dataset.k.startsWith('att:')}),
@@ -1546,7 +1703,7 @@ const ACT = {
   practice: b => openTab(`prac:${b.dataset.id}`),
   reoverall: () => startOverall(),
   note: b => TB[UI.active]?.pick?.(+b.dataset.n),
-  s2: b => { UI.s2 = b.dataset.v; render(); },
+  s2: () => { UI.s2 = 'open'; render(); },
   s2close: () => { UI.s2 = null; render(); },
   hint: b => requestHint(+b.dataset.id),
   qasend: b => sendQA(+b.dataset.id),
@@ -1640,7 +1797,7 @@ pickBtn.addEventListener('mousedown', e => e.preventDefault());
 pickBtn.addEventListener('click', () => { pickBtn.classList.add('hidden'); const id = ctxId(); quoteInto(id, picked); getSelection().removeAllRanges(); });
 document.addEventListener('mouseup', () => setTimeout(() => {
   const s = getSelection(), t = s && !s.isCollapsed ? s.toString().trim() : '';
-  const inDoc = t && s.anchorNode && s.anchorNode.parentElement?.closest('.doc article, .notes, .pnote') && ctxId();
+  const inDoc = t && s.anchorNode && s.anchorNode.parentElement?.closest('.doc article, .notes, .pnote') && s2Mode(ctxId()) === 'qa';
   if (!inDoc) { pickBtn.classList.add('hidden'); return; }
   const rc = s.getRangeAt(0).getBoundingClientRect();
   picked = t; pickBtn.classList.remove('hidden');
@@ -1707,7 +1864,7 @@ async function boot() {
     if (!UI.tabs.includes(k)) UI.tabs.push(k);
     UI.active = k; history.replaceState(null, '', location.pathname);
   }
-  UI.tabs = UI.tabs.filter(k => /^(code|fb|sol|prac|att):\d+(:\d+)?$|^(set|overall)$/.test(k));
+  UI.tabs = UI.tabs.filter(k => /^(code|fb|sol|prac|att):\d+(:\d+)?$|^(set|overall|skill)$/.test(k));
   if (UI.active && !UI.tabs.includes(UI.active)) UI.active = UI.tabs[0] || null;
   if (!UI.tabs.includes(UI.preview)) UI.preview = null;
   render();

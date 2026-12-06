@@ -1645,6 +1645,8 @@ def act_ask(body):
         r = record(pid)
         if not r or not r["attempts"]:
             raise ValueError("기록된 시도가 없어요")
+        if r.get("status") != "done" or session_path(pid).exists():
+            raise ValueError("문제를 끝낸 뒤에 질문할 수 있어요. 풀고 있는 동안은 힌트를 써요")
         q = read_qa(pid)
         if q["status"] == "running":
             raise ValueError("앞 질문에 답하는 중이에요")
@@ -1789,6 +1791,42 @@ def compute_stats():
         del v["sec"]
     return {"solved": solved, "today": today, "avg_min": round(total_ac_sec / ac_n / 60) if ac_n else None,
             "results": results, "by_topic": by_topic}
+
+
+OUTCOMES = ("easy", "ok", "struggle", "fail")
+
+
+def skill_view():
+    """The 실력 tab: every track with its round-by-round ladder history, plus finished rounds per day."""
+    cat, evs = catalog(), ladder_events()
+    st, g = compute_ladder(evs)
+    tracks = []
+    for k, s in st.items():
+        hist = [e for e in evs if e["track"] == k]
+        ac = [e for e in hist if e["result"] == "AC"]
+        hints = [0, 0, 0, 0]
+        for e in hist:
+            hints[min(3, e["hint_level"])] += 1
+        tracks.append({
+            "track": k, "name": TRACK[k]["name"], "level": s["level"], "tier": level_tier(s["level"]),
+            "rounds": s["rounds"], "streak": s["streak"], "settled": s["settled"],
+            "need": UP_STREAK if s["settled"] else 1, "last_at": s["last_at"],
+            "start": hist[0]["before"] if hist else s["level"],
+            "outcomes": {o: sum(e["outcome"] == o for e in hist) for o in OUTCOMES}, "hints": hints,
+            "avg_min": round(sum(e["elapsed_sec"] for e in ac) / len(ac) / 60) if ac else None,
+            "target_min": round(sum(e["target_min"] for e in ac) / len(ac)) if ac else None,
+            "history": [{"id": e["id"], "title": cat.get(str(e["id"]), {}).get("title", ""),
+                         "tier": cat.get(str(e["id"]), {}).get("tier", ""), "at": e["at"], "result": e["result"],
+                         "outcome": e["outcome"], "before": e["before"], "after": e["after"],
+                         "min": round(e["elapsed_sec"] / 60), "target_min": e["target_min"],
+                         "hint": e["hint_level"], "peeked": e["peeked"]} for e in hist]})
+    days = {}
+    for r in all_records():
+        for rd in rounds(r):
+            d = (rd["at"] or "")[:10]
+            if d:
+                days[d] = days.get(d, 0) + 1
+    return {"global_tier": level_tier(g), "tracks": tracks, "days": days, "today": datetime.now().strftime("%Y-%m-%d")}
 
 
 def state_view():
@@ -1939,6 +1977,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/state":
                 return self.send(200, state_view())
+            if path == "/api/skill":
+                return self.send(200, skill_view())
             m = re.fullmatch(r"/api/problem/(\d+)", path)
             if m:
                 return self.send(200, problem_view(m.group(1)))
