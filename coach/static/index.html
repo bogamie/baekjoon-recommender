@@ -15,7 +15,7 @@
   --line:#2B2B2B; --line2:#3A3A39;
   --ink:#E6E6E3; --ink2:#C9C9C5; --mute:#8F8F8A; --faint:#62625E;
   --ac:#7DBB8A; --wa:#E07A6E;
-  --tier:#BDBDB8;
+  --tier:#B5B5B0;
   --r-s:8px; --r-m:10px; --r-l:14px;
   --code:14px;
   --ui:"Pretendard Variable",Pretendard,system-ui,sans-serif;
@@ -542,6 +542,11 @@ const parseKey = k => { const [kind, id, n] = k.split(':'); return {kind, id: id
 const ctxId = () => UI.active ? parseKey(UI.active).id : null;
 const qItem = id => ST?.queue.find(x => x.id === id);
 const info = id => PR[id]?.info || qItem(id) || {id, title: '', tier: ''};
+// The tier stays hidden until the problem has been finished once (as in a real test, and so it doesn't hint at the technique).
+const NEUTRAL = '#B5B5B0';
+const tierKnown = id => { const x = qItem(id), P = PR[id]; return x?.status === 'done' || isFinal(x?.last_result) || !!(P && round(P.record) > 0); };
+const shownTier = id => tierKnown(id) ? info(id).tier || '' : '';
+const accent = id => { const t = shownTier(id); return t ? tc(t) : NEUTRAL; };
 const examDays = () => {
   const d = ST?.settings.exam_date;
   const days = d ? Math.round((new Date(d + 'T00:00') - new Date(new Date().toDateString())) / 864e5) : NaN;
@@ -681,7 +686,7 @@ function renderTitle() {
 const SIDE_T = {plan: '계획', log: '지난 풀이', ladder: '실력'};
 function rowHtml(x, right = '', cls = '', act = 'openq') {
   const openNow = UI.tabs.some(k => parseKey(k).id === x.id);
-  return `<div class="row ${cls}${openNow ? ' open' : ''}" ${act ? `data-act="${act}" data-id="${x.id}"` : ''}><i class="tdot" style="background:${tc(x.tier)}"></i><span class="id">${x.id}</span><span class="t">${esc(x.title)}</span><span class="r">${right}</span></div>`;
+  return `<div class="row ${cls}${openNow ? ' open' : ''}" ${act ? `data-act="${act}" data-id="${x.id}"` : ''}><i class="tdot" style="background:${tierKnown(x.id) ? tc(x.tier) : 'var(--faint)'}"></i><span class="id">${x.id}</span><span class="t">${esc(x.title)}</span><span class="r">${right}</span></div>`;
 }
 function sec(key, title, n, body) {
   const closed = UI.secClosed[key];
@@ -762,7 +767,7 @@ function renderTabs() {
   T?.el.classList.toggle('wait', !!T?.waiting?.());
   $('#prog').classList.toggle('run', !!T?.waiting?.());
   const id = ctxId();
-  document.documentElement.style.setProperty('--tier', id ? tc(info(id).tier) : ST?.next ? tc(info(ST.next).tier) : '#BDBDB8');
+  document.documentElement.style.setProperty('--tier', id ? accent(id) : ST?.next ? accent(ST.next) : NEUTRAL);
   T?.eds?.forEach(e => e.layout?.());
   $('.tab.on')?.scrollIntoView({block: 'nearest', inline: 'nearest'});
 }
@@ -860,7 +865,8 @@ BUILD.code = async T => {
 function drawCrumb(T) {
   const id = T.id, P = PR[id], x = P.info, L = lo(id);
   const done = isDone(id) && !L.sess;
-  $('.crumb', T.el).innerHTML = `<span class="tg" style="color:${tc(x.tier)}">${esc(x.tier || '')}</span><b>${id}</b><span>${esc(x.title)}</span>
+  const tg = shownTier(id);
+  $('.crumb', T.el).innerHTML = `${tg ? `<span class="tg" style="color:${tc(tg)}">${esc(tg)}</span>` : ''}<b>${id}</b><span>${esc(x.title)}</span>
     <a class="ico" href="${esc(x.url)}" target="_blank" rel="noopener" data-act="boj" data-id="${id}" data-tip="백준에서 열기">${ci('link-external')}</a>
     <span class="rs">${done ? '끝낸 문제예요' : esc(P.plan_reason || '')}</span>${done ? `<button class="ico tr" data-act="retry" data-id="${id}" data-tip="다시 풀기">${ci('debug-restart')}</button>` : ''}`;
 }
@@ -989,6 +995,7 @@ async function verdict(id, v) {
     toast(`${RL[v]}. 코치가 피드백을 쓰기 시작했어요.`);
     await openTab(`sol:${id}`, {activate: false});
     await openTab(`fb:${id}`);
+    redrawProblem(id);  // the breadcrumb now shows the tier
   } else {
     toast(`${RL[v]} 기록했어요. 타이머는 계속 가요.`);
     redrawProblem(id);
@@ -1455,7 +1462,7 @@ function palette() {
   document.body.append(p);
   const inp = $('input', p), ul = $('ul', p);
   let items = [], sel = 0;
-  const icon = x => x.status === 'done' ? (x.last_result === 'AC' ? ci('pass', 'vi ac') : ci('circle-slash', 'vi wa')) : x.retry_after ? ci('clock', 'vi mu') : `<i class="tdot" style="background:${tc(x.tier)}"></i>`;
+  const icon = x => x.status === 'done' ? (x.last_result === 'AC' ? ci('pass', 'vi ac') : ci('circle-slash', 'vi wa')) : x.retry_after ? ci('clock', 'vi mu') : `<i class="tdot" style="background:${tierKnown(x.id) ? tc(x.tier) : 'var(--faint)'}"></i>`;
   const draw = () => {
     const q = inp.value.trim().toLowerCase();
     items = ST.queue.filter(x => !q || String(x.id).includes(q) || (x.title || '').toLowerCase().includes(q)).slice(0, 60);

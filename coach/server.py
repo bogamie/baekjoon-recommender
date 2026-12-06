@@ -483,6 +483,7 @@ SHOWN_REASON = {  # shown before solving, so they must not give the technique aw
     "same": "지난번에 막힌 부분을 다시 연습하는 문제예요.",
     "down": "조금 쉬운 문제로 다시 다져요.",
     "rotation": "한동안 안 푼 유형의 문제예요.",
+    "weak": "전체 리뷰에서 보완하기로 한 부분을 연습하는 문제예요.",
 }
 
 
@@ -1235,6 +1236,8 @@ def overall_job():
         body, nxt = parse_next(text)
         st, _ = compute_ladder(ladder_events())
         recs, notes = resolve_recs([clamp_rec(x, st) for x in nxt]) if nxt else ([], [])
+        # the coach's reason names the technique, so it waits in `why` until the verdict
+        recs = [{**x, "reason": SHOWN_REASON["weak"], "why": x.get("reason", "")} for x in recs]
         added = add_to_plan(recs, group="약점 보완", front=True) if recs else []
         body += recs_note([x for x in recs if x["id"] in added], notes, "계획 맨 앞에 추가")
         (DATA / "coach" / "overall.md").write_text(body, encoding="utf-8")
