@@ -24,7 +24,7 @@
   --t-kw:#D49BB0; --t-ty:#A9C795; --t-str:#D8BB7E; --t-num:#E09A7A; --t-com:#6E6E69; --t-del:#9A9A94; --t-dir:#B9A0C9;
 }
 *{box-sizing:border-box;margin:0;padding:0;corner-shape:squircle}
-.tdot,.ring,.sk,.pt i,.rb i,.lvbar i,.prog::before,.sash::before{corner-shape:round}
+.tdot,.ring,.sk,.om i,.rb i,.lvbar i,.prog::before,.sash::before{corner-shape:round}
 html,body{height:100%;background:var(--frame);color:var(--ink);font:13px/1.45 var(--ui);font-feature-settings:"tnum";-webkit-font-smoothing:antialiased;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:disabled{cursor:default;opacity:.45}
@@ -93,7 +93,7 @@ input,textarea,select{font:inherit;color:inherit}
 
 /* editor area */
 .center{flex:1;display:flex;flex-direction:column;min-width:0}
-.editor{flex:1;display:grid;grid-template-rows:30px minmax(0,1fr);background:var(--editor)}
+.editor{flex:1;display:grid;grid-template-rows:30px minmax(0,1fr);grid-template-columns:minmax(0,1fr);background:var(--editor)}
 .editor.empty{grid-template-rows:minmax(0,1fr)}
 .editor.empty .tabs{display:none}
 /* the active tab is the editor's own colour and flows into it through two concave feet; others sit flat on a darker strip */
@@ -128,10 +128,10 @@ input,textarea,select{font:inherit;color:inherit}
 .fallback{width:100%;height:100%;resize:none;border:0;outline:0;background:var(--editor);color:var(--ink);font:var(--code)/1.6 var(--mono);padding:10px 16px;tab-size:4;white-space:pre}
 
 /* bottom panel */
-.panel{flex:none;display:grid;grid-template-rows:30px minmax(0,1fr)}
+.panel{flex:none;display:grid;grid-template-rows:30px minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
 /* same shape as the editor tabs: a dark strip, the active tab in the panel's colour flowing into it */
 .ptabs{display:flex;align-items:stretch;padding:0 4px 0 0;background:#141414}
-.ptabs .pt{position:relative;display:flex;align-items:center;gap:6px;padding:0 16px;color:var(--faint);font-size:12.5px;border-radius:var(--r-l) var(--r-l) 0 0}
+.ptabs .pt{position:relative;display:flex;align-items:center;gap:6px;padding:0 16px;color:var(--faint);font-size:12.5px;border-radius:var(--r-l) var(--r-l) 0 0;white-space:nowrap;flex:none}
 .ptabs .pt:hover{color:var(--ink2)}
 .ptabs .pt.on{background:var(--card);color:var(--ink)}
 .ptabs .pt.on::before,.ptabs .pt.on::after{content:"";position:absolute;bottom:0;width:8px;height:8px;pointer-events:none}
@@ -169,7 +169,11 @@ input,textarea,select{font:inherit;color:inherit}
 
 /* documents */
 .doc{overflow:auto}
-.doc article{max-width:var(--doc-w,72ch);margin:0 auto;padding:28px 32px 80px;font-size:14px;line-height:1.75}
+.doc article{max-width:var(--doc-w,72ch);margin:0 auto;padding:28px 32px 80px;font-size:var(--code);line-height:1.75}
+/* the document text follows 글자 크기 (Ctrl+=/-) like the code; the header rows above it keep their px sizes */
+.doc article h2{font-size:1.04em}
+.doc article h3{font-size:.96em}
+.doc article :not(pre)>code{font-size:.9em}
 .dtop{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;color:var(--mute);font-size:12.5px}
 .dtop .codicon{font-size:14px}
 .dtop span{display:flex;align-items:center;gap:5px}
@@ -205,54 +209,37 @@ pre.code code{background:none;border:0;padding:0;font:inherit}
 .faint{color:var(--faint)}
 .center-msg{height:100%;display:grid;place-content:center;justify-items:center;gap:12px;color:var(--mute);text-align:center;padding:24px}
 
+/* feedback tab: a 피드백 | 모범 답안 switch over two panes */
+.view.fbv.on{display:grid;grid-template-rows:40px minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+.fsw{display:flex;align-items:center;gap:2px;padding:0 12px;border-bottom:1px solid var(--line)}
+.fsw button{display:flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:var(--r-m);color:var(--faint);font-size:12.5px}
+.fsw button:hover{color:var(--ink2);background:var(--hover)}
+.fsw button.on{color:var(--ink);background:var(--sel)}
+.fsw .codicon{font-size:13px}
+.fbv .pane{min-height:0}
+.fbv .pane.off{display:none}
 /* model answer */
-.sol{display:grid;grid-template-columns:minmax(0,1fr) 330px;height:100%}
+.sol{display:grid;grid-template-columns:minmax(0,1fr) min(calc(var(--code) * 23.5),45%);height:100%}
 .solcode{min-width:0;min-height:0;position:relative}
-.notes{border-left:1px solid var(--line);overflow:auto;padding:6px}
-.notes .sum{padding:10px 12px 14px;color:var(--mute);font-size:12.5px;line-height:1.6}
-.notes .sum b{display:block;margin-top:6px;color:var(--ink);font:500 12px var(--mono)}
-.notes .sum .ck{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:12px}
+/* the notes follow the code size (글자 크기, Ctrl+=/-): 13px beside 14px code */
+.notes{border-left:1px solid var(--line);overflow:auto;padding:6px;font-size:calc(var(--code) * 13 / 14)}
+.notes code{font-size:.92em}
+.notes .sum{padding:10px 12px 14px;color:var(--mute);font-size:.96em;line-height:1.6}
+.notes .sum b{display:block;margin-top:6px;color:var(--ink);font:500 .96em var(--mono)}
+.notes .sum .ck{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:.96em}
 .notes .sum .ck.ok{color:var(--ac)} .notes .sum .ck.bad{color:var(--wa)}
 .note{padding:9px 12px 11px;cursor:pointer;border-radius:var(--r-m)}
 .note:hover{background:var(--hover)}
 .note.on{background:var(--sel)}
 .note .h{display:flex;gap:8px;align-items:center;font-weight:500}
-.note .h i{font-size:10.5px;font-weight:700;font-style:normal;color:#1A1A1A;background:var(--mute);border-radius:8px;min-width:16px;height:16px;display:grid;place-items:center;flex:none}
+.note .h i{font-size:.81em;font-weight:700;font-style:normal;color:#1A1A1A;background:var(--mute);border-radius:8px;min-width:1.6em;height:1.6em;display:grid;place-items:center;flex:none}
 .note.on .h i{background:var(--tier)}
-.note .md{color:var(--mute);font-size:12.5px;margin-top:4px;line-height:1.6}
+.note .md{color:var(--mute);font-size:.96em;margin-top:4px;line-height:1.6}
 .note .md p{color:var(--mute)}
 .gl{color:var(--mute);font:700 10px var(--ui);display:grid!important;place-items:center}
 .gl.on{color:var(--tier)}
 .hl{background:#ffffff0d}
 
-/* 따라 치기 */
-.prac{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
-.ptools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
-.ptools .sp{flex:1}
-.pstat{display:flex;gap:16px;color:var(--mute);font-size:12.5px}
-.pstat b{color:var(--ink);font-weight:500}
-.pbody{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}
-.pcode{overflow:auto;padding:12px 0;font:var(--code)/1.6 var(--mono);outline:0;cursor:text;position:relative}
-.pcode .ln{display:flex;min-height:1.6em;white-space:pre}
-.pcode .ln .no{width:56px;flex:none;text-align:right;padding-right:22px;color:#55554F;user-select:none}
-.pcode .ln.now .no{color:#A5A5A0}
-.pcode .ln.now{background:#ffffff06}
-.pcode .pend{color:#4A4A47}
-.pcode .cur{box-shadow:inset 2px 0 var(--tier)}
-.pcode:not(:focus) .cur{box-shadow:inset 2px 0 var(--line2)}
-.pcode .bad{color:var(--wa);text-decoration:wavy underline;text-underline-offset:3px}
-.prac.blind .pend{color:transparent}
-.prac.blind .ln.peek .pend{color:#4A4A47}
-.prac.done .pcode{opacity:.85}
-.pside{border-left:1px solid var(--line);position:relative;overflow:hidden}
-.pnote{position:absolute;left:12px;right:12px;padding:10px 12px;border-radius:var(--r-m);background:var(--sel);font-size:12.5px;color:var(--mute);line-height:1.6;transition:top .25s cubic-bezier(.2,.7,.2,1)}
-.pnote b{display:block;color:var(--ink);font-weight:500;margin-bottom:4px}
-.pfoot{border-top:1px solid var(--line);padding:8px 16px;min-height:38px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--mute)}
-.pfoot .ok{color:var(--ac)} .pfoot .bad{color:var(--wa)}
-.pfoot pre{font:12px/1.5 var(--mono);color:var(--ink2);max-height:120px;overflow:auto;width:100%}
-.phint{position:absolute;top:12px;right:16px;color:var(--faint);font-size:12px;pointer-events:none}
-.pcode:focus .phint{display:none}
-.tk-kw{color:var(--t-kw)} .tk-ty{color:var(--t-ty)} .tk-str{color:var(--t-str)} .tk-num{color:var(--t-num)} .tk-com{color:var(--t-com);font-style:italic} .tk-del{color:var(--t-del)} .tk-dir{color:var(--t-dir)}
 
 /* settings */
 /* 실력 tab: outcome colours are an ordered status scale (good, neutral, warning, critical); shapes carry it too */
@@ -296,18 +283,18 @@ pre.code code{background:none;border:0;padding:0;font:inherit}
 .ch .ln{fill:none;stroke:var(--mute);stroke-width:1.5px;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .tk.off .ch .ln{stroke:var(--line2);stroke-dasharray:2 4}
 .ch .gl{stroke:var(--line);stroke-width:1px;vector-effect:non-scaling-stroke}
-.pt{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;display:grid;place-items:center;border-radius:var(--r-s);cursor:pointer}
-.pt i{width:8px;height:8px;border-radius:50%;background:var(--o);box-shadow:0 0 0 2px var(--bgc)}
-.pt.struggle i{width:7px;height:7px;border-radius:1.5px;transform:rotate(45deg)}
-.pt.fail i{position:relative;background:none;box-shadow:none}
-.pt.fail i::before,.pt.fail i::after{content:"";position:absolute;left:-1px;right:-1px;top:3px;height:2px;border-radius:1px;background:var(--o);transform:rotate(45deg)}
-.pt.fail i::after{transform:rotate(-45deg)}
-.pt:hover i,.pt:focus-visible i{scale:1.3}
+.om{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;display:grid;place-items:center;border-radius:var(--r-s);cursor:pointer}
+.om i{width:8px;height:8px;border-radius:50%;background:var(--o);box-shadow:0 0 0 2px var(--bgc)}
+.om.struggle i{width:7px;height:7px;border-radius:1.5px;transform:rotate(45deg)}
+.om.fail i{position:relative;background:none;box-shadow:none}
+.om.fail i::before,.om.fail i::after{content:"";position:absolute;left:-1px;right:-1px;top:3px;height:2px;border-radius:1px;background:var(--o);transform:rotate(45deg)}
+.om.fail i::after{transform:rotate(-45deg)}
+.om:hover i,.om:focus-visible i{scale:1.3}
 .rb{display:flex;gap:2px;height:6px}
 .rb i{min-width:4px;border-radius:3px;background:var(--o)}
 .lgd{display:flex;flex-wrap:wrap;gap:8px 20px;padding:18px 12px 0;font-size:12px;color:var(--mute)}
 .lgd span{display:inline-flex;align-items:center;gap:7px}
-.lgd .pt{position:static;margin:0;width:10px;height:10px;cursor:default}
+.lgd .om{position:static;margin:0;width:10px;height:10px;cursor:default}
 @container (max-width:760px){.tk{grid-template-columns:minmax(90px,150px) 30px minmax(120px,1fr) 34px 72px}.tk .c6,.tk .c7{display:none}}
 .setv{overflow:auto}
 .setw{max-width:680px;padding:26px 40px 80px}
@@ -332,7 +319,7 @@ select.in,.in.sm{width:170px}
 .saved{color:var(--faint);font-size:12px;display:flex;align-items:center;gap:4px}
 
 /* coach side panel */
-.side2{flex:none;display:grid;grid-template-rows:30px minmax(0,1fr) auto}
+.side2{flex:none;display:grid;grid-template-rows:30px minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
 .side2 .hd{display:flex;align-items:center;gap:2px;padding:0 6px 0 14px}
 .side2 .tt{display:flex;gap:16px;height:100%}
 .side2 .tt>span{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:12.5px;font-weight:600}
@@ -411,7 +398,7 @@ select.in,.in.sm{width:170px}
 .cl .sk{margin:0;height:8px;flex:none}
 .reveal>*{animation:rise .7s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*55ms)}
 @keyframes rise{from{opacity:0;transform:translateY(8px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
-@media (prefers-reduced-motion:reduce){.sk,.prog::before,.lvbar i.fill,.reveal>*,.spin,.codicon-modifier-spin,.toast{animation:none!important}.pnote{transition:none}}
+@media (prefers-reduced-motion:reduce){.sk,.prog::before,.lvbar i.fill,.reveal>*,.spin,.codicon-modifier-spin,.toast{animation:none!important}}
 @media (max-width:760px){.side2{position:fixed;right:6px;top:6px;bottom:24px;z-index:50}.sol,.pbody{grid-template-columns:1fr}.notes,.pside{display:none}}
 </style>
 </head>
@@ -788,12 +775,10 @@ function renderSide() {
 function tabMeta(k) {
   const {kind, id, n} = parseKey(k), x = id ? info(id) : null;
   const P = id ? PR[id] : null, r = P?.record;
-  const busy = kind === 'fb' ? r?.feedback_status === 'running' : kind === 'sol' ? r?.solution_status === 'running' : kind === 'overall' ? ST?.overall.status === 'running' : false;
+  const busy = kind === 'fb' ? r?.feedback_status === 'running' || r?.solution_status === 'running' : kind === 'overall' ? ST?.overall.status === 'running' : false;
   switch (kind) {
     case 'code': return {icon: 'file-code', label: `${id}.${EXT[lo(id).lang] || 'cpp'}`, tip: [x?.title, isDone(id) ? '' : P?.plan_reason].filter(Boolean).join('\n'), busy};
-    case 'fb': return {icon: 'note', label: String(id), tip: '피드백', busy};
-    case 'sol': return {icon: 'book', label: String(id), tip: '모범 답안', busy};
-    case 'prac': return {icon: 'keyboard', label: String(id), tip: '따라 치기', busy};
+    case 'fb': return {icon: 'note', label: String(id), tip: '피드백 · 모범 답안', busy};
     case 'att': return {icon: 'history', label: `${id} #${n}`, tip: `${n}번째 제출`, busy};
     case 'set': return {icon: 'settings-gear', label: '설정', busy};
     case 'overall': return {icon: 'sparkle', label: '전체 리뷰', busy};
@@ -825,8 +810,8 @@ function tabActions(k) {
   const {kind, id} = parseKey(k), P = id ? PR[id] : null, r = P?.record;
   const b = (act, icon, tip, extra = '') => `<button class="ico tr ${extra}" data-act="${act}" data-id="${id ?? ''}" data-tip="${tip}">${ci(icon)}</button>`;
   if (kind === 'code') return b('run', 'play', '실행  Ctrl+Enter', 'go') + b('codemenu', 'ellipsis', '더 보기');
+  if (kind === 'fb' && r && TB[k]?.mode === 'sol') return r.solution_status !== 'running' && r.attempts.length && (r.status === 'done' || P.solution) ? b('resol', 'refresh', P.solution ? '모범 답안 다시 만들기' : '모범 답안 만들기') : '';
   if (kind === 'fb' && r && r.attempts.length && r.feedback_status !== 'running') return b('refb', 'refresh', '피드백 다시 받기');
-  if (kind === 'sol' && r) return (P.solution ? b('practice', 'keyboard', '따라 치기') : '') + (r.solution_status !== 'running' && r.attempts.length && (r.status === 'done' || P.solution) ? b('resol', 'refresh', P.solution ? '모범 답안 다시 만들기' : '모범 답안 만들기') : '');
   if (kind === 'skill') return `<button class="ico tr" data-act="open" data-k="overall" data-tip="전체 리뷰">${ST?.overall.status === 'running' ? spin() : ci('sparkle')}</button>`;
   if (kind === 'overall' && ST?.overall.status !== 'running') return `<button class="ico tr" data-act="reoverall" data-tip="전체 리뷰 다시 받기">${ci('refresh')}</button>`;
   return '';
@@ -1051,7 +1036,6 @@ async function verdict(id, v) {
   if (r.final) {
     L.memo = ''; L.peek = false; L.run = null;
     toast(`${RL[v]}. 코치가 피드백을 쓰기 시작했어요.`);
-    await openTab(`sol:${id}`, {activate: false});
     await openTab(`fb:${id}`);
     redrawProblem(id);  // the breadcrumb now shows the tier
   } else {
@@ -1063,12 +1047,25 @@ async function verdict(id, v) {
 /* ================= feedback tab ================= */
 const FB_SECTIONS = ['한 줄 평가', '잘한 점', '고칠 점', '더 나은 풀이', '시간 관리', '다음 단계'];
 BUILD.fb = async T => {
-  T.el.classList.add('doc');
-  T.el.innerHTML = '<article></article>';
-  T.waiting = () => PR[T.id]?.record.feedback_status === 'running';
-  T.draw = ch => drawFb(T, ch);
-  drawFb(T, {});
+  T.el.classList.add('fbv');
+  T.el.innerHTML = '<div class="fsw"></div><div class="pane doc"><article></article></div><div class="pane solp off"></div>';
+  T.mode = 'fb';
+  T.solEl = $('.solp', T.el);
+  T.waiting = () => PR[T.id]?.record[T.mode === 'sol' ? 'solution_status' : 'feedback_status'] === 'running';
+  T.setMode = m => {
+    T.mode = m;
+    $('.doc', T.el).classList.toggle('off', m !== 'fb'); T.solEl.classList.toggle('off', m !== 'sol');
+    drawSwitch(T); render();
+  };
+  T.draw = ch => { drawSwitch(T); drawFb(T, ch); drawSol(T, ch); };
+  drawSwitch(T); drawFb(T, {});
+  await drawSol(T, {});
 };
+function drawSwitch(T) {
+  const r = PR[T.id].record;
+  const b = (m, icon, label, busy) => `<button class="${T.mode === m ? 'on' : ''}" data-act="fbmode" data-v="${m}">${busy ? spin() : ci(icon)}${label}</button>`;
+  $('.fsw', T.el).innerHTML = b('fb', 'note', '피드백', r.feedback_status === 'running') + b('sol', 'book', '모범 답안', r.solution_status === 'running');
+}
 function drawFb(T, ch) {
   const id = T.id, P = PR[id], r = P.record, x = P.info, st = r.feedback_status || 'none';
   const finals = r.attempts.filter(a => isFinal(a.result)), last = finals.at(-1) || r.attempts.at(-1);
@@ -1093,24 +1090,19 @@ function drawFb(T, ch) {
   else body = r.attempts.length ? `<p class="muted">아직 피드백이 없어요.</p><p style="margin-top:12px"><button class="btn" data-act="refb" data-id="${id}">${ci('sparkle')}피드백 받기</button></p>` : `<p class="muted">맞히거나 포기하면 코치가 잘한 점과 고칠 점을 짚어줘요.</p>`;
   if (st === 'error' && P.feedback) body = `<p class="errl">${ci('error')}새 피드백을 받지 못했어요: ${esc(r.feedback_error)}</p>` + body;
   $('article', T.el).innerHTML = top + `<div class="dbody">${body}</div>`;
-  T.el.classList.toggle('wait', st === 'running');
+  T.el.classList.toggle('wait', !!T.waiting());
   if (ch.fbDone) reveal($('.real', T.el));
 }
 
-/* ================= model answer tab ================= */
-BUILD.sol = async T => {
-  T.el.innerHTML = '';
-  T.waiting = () => PR[T.id]?.record.solution_status === 'running';
-  T.draw = ch => drawSol(T, ch);
-  await drawSol(T, {});
-};
+/* ================= model answer (the feedback tab's second pane) ================= */
 async function drawSol(T, ch) {
   const id = T.id, P = PR[id], r = P.record, sol = P.solution, st = r.solution_status || 'none';
-  T.el.classList.toggle('wait', st === 'running');
+  const el = T.solEl;
+  T.el.classList.toggle('wait', !!T.waiting());
   if (st === 'running' || !sol) {
     if (T.solAt) { T.eds.forEach(e => e.dispose()); T.eds = []; T.solAt = null; }
     const canMake = r.attempts.length > 0 && r.status === 'done';
-    T.el.innerHTML = st === 'running'
+    el.innerHTML = st === 'running'
       ? `<div class="sol skel" style="display:grid"><div class="solcode">${codeSkel()}</div><div class="notes"><div class="sum" style="display:flex;gap:8px;align-items:center">${spin()}<span>${r.feedback_status === 'running' ? '피드백을 마치면 바로 써요' : '쓰고 예제로 확인하는 중이에요'}</span></div>${[0, 1, 2, 3].map(i => `<div class="note">${skl(60, 2, i)}</div>`).join('')}</div></div>`
       : `<div class="center-msg">${st === 'error' ? `<span class="errl">${ci('error')}모범 답안을 받지 못했어요: ${esc(r.solution_error)}</span>` : `<span>${canMake ? '아직 모범 답안이 없어요' : '맞히거나 포기하면 코치가 정석 풀이를 써줘요'}</span>`}
          ${canMake ? `<button class="btn" data-act="resol" data-id="${id}">${ci('sparkle')}모범 답안 만들기</button>` : ''}</div>`;
@@ -1121,12 +1113,12 @@ async function drawSol(T, ch) {
   T.solAt = sol.at;
   const ck = sol.check || {};
   const notes = [...(sol.notes || [])].sort((a, b) => Math.min(...(a.lines?.length ? a.lines : [1e9])) - Math.min(...(b.lines?.length ? b.lines : [1e9])));
-  T.el.innerHTML = `<div class="sol"><div class="solcode"></div><div class="notes">
+  el.innerHTML = `<div class="sol"><div class="solcode"></div><div class="notes">
     <div class="sum">${sol.summary ? `<div class="md">${md(sol.summary)}</div>` : ''}${sol.complexity ? `<b>${esc(sol.complexity)}</b>` : ''}
       ${ck.status === 'pass' ? `<div class="ck ok">${ci('pass')}예제 통과</div>` : ck.status === 'fail' ? `<div class="ck bad">${ci('warning')}예제와 결과가 달라요. 참고만 하세요.</div>` : ''}</div>
     ${notes.map(n => `<div class="note" data-act="note" data-n="${n.n}" tabindex="0"><div class="h"><i>${n.n}</i>${esc(n.title)}</div><div class="md">${md(n.text)}</div></div>`).join('')}
   </div></div>`;
-  const host = $('.solcode', T.el);
+  const host = $('.solcode', el);
   const M = await monacoReady;
   if (M) {
     const ed = M.editor.create(host, edOpts({value: sol.code, language: MLANG[sol.lang] || 'cpp', readOnly: true, domReadOnly: true, glyphMargin: true, lineDecorationsWidth: 8, renderLineHighlight: 'none'}));
@@ -1142,7 +1134,7 @@ async function drawSol(T, ch) {
     document.head.append(st2);
     st2.textContent = Array.from({length: 30}, (_, i) => `.gl.g${i + 1}::before{content:"${i + 1}"}`).join('');
     T.pick = n => {
-      $$('.note', T.el).forEach(e => e.classList.toggle('on', +e.dataset.n === n));
+      $$('.note', el).forEach(e => e.classList.toggle('on', +e.dataset.n === n));
       paint(n);
       const x = notes.find(q => q.n === n);
       if (x?.lines?.length) ed.revealLinesInCenterIfOutsideViewport(Math.min(...x.lines), Math.max(...x.lines));
@@ -1151,13 +1143,13 @@ async function drawSol(T, ch) {
     ed.onMouseDown(e => {
       const ln = e.target.position?.lineNumber; if (!ln) return;
       const x = notes.find(n => n.lines?.includes(ln));
-      if (x) { T.pick(x.n); $(`.note[data-n="${x.n}"]`, T.el)?.scrollIntoView({block: 'nearest', behavior: reduced() ? 'auto' : 'smooth'}); }
+      if (x) { T.pick(x.n); $(`.note[data-n="${x.n}"]`, el)?.scrollIntoView({block: 'nearest', behavior: reduced() ? 'auto' : 'smooth'}); }
     });
   } else {
     host.innerHTML = `<pre class="code" style="margin:12px">${esc(sol.code)}</pre>`;
-    T.pick = n => $$('.note', T.el).forEach(e => e.classList.toggle('on', +e.dataset.n === n));
+    T.pick = n => $$('.note', el).forEach(e => e.classList.toggle('on', +e.dataset.n === n));
   }
-  if (ch.solDone) reveal($('.sol', T.el));
+  if (ch.solDone) reveal($('.sol', el));
 }
 
 /* ================= attempt tab ================= */
@@ -1172,154 +1164,6 @@ BUILD.att = async T => {
     T.eds.push(ed); askAction(ed, T.id);
     T.dispose.push(() => ed.dispose());
   } else host.innerHTML = `<pre class="code" style="margin:12px">${esc(a.code)}</pre>`;
-};
-
-/* ================= 따라 치기 ================= */
-// Type over the model answer. Nothing is saved or sent to the coach; the only request is an optional run on the saved example.
-const TOKCLS = t => /^keyword\.directive/.test(t) ? 'tk-dir' : /^keyword/.test(t) ? 'tk-kw' : /^string/.test(t) ? 'tk-str' : /^number/.test(t) ? 'tk-num' : /^comment/.test(t) ? 'tk-com' : /^type/.test(t) ? 'tk-ty' : /^delimiter/.test(t) ? 'tk-del' : '';
-BUILD.prac = async T => {
-  const id = T.id, P = PR[id], sol = P.solution;
-  if (!sol) throw new Error('아직 모범 답안이 없어요');
-  const M = await monacoReady;
-  const TXT = sol.code.replace(/\s+$/, '');
-  const lines = TXT.split('\n');
-  const starts = []; { let o = 0; lines.forEach(l => { starts.push(o); o += l.length + 1; }); }
-  const cls = lines.map(l => Array(l.length).fill(''));
-  if (M) try {
-    M.editor.tokenize(TXT, MLANG[sol.lang] || 'cpp').forEach((toks, l) => toks.forEach((t, i) => {
-      const end = i + 1 < toks.length ? toks[i + 1].offset : lines[l].length, c = TOKCLS(t.type);
-      for (let k = t.offset; k < end; k++) cls[l][k] = c;
-    }));
-  } catch {}
-  const noteOf = {}; (sol.notes || []).forEach(n => (n.lines || []).forEach(l => { noteOf[l - 1] = n; }));
-  const ex = P.draft?.input?.trim() ? P.draft : null;
-  const MAX_BAD = 8;
-  T.el.innerHTML = `<div class="prac">
-    <div class="ptools">
-      <button class="btn" data-pa="blind" aria-pressed="false">${ci('eye-closed')}가리기</button>
-      <button class="btn hidden" data-pa="peek">${ci('eye')}이 줄 보기 <span class="faint">Ctrl+Space</span></button>
-      <button class="btn" data-pa="reset">${ci('debug-restart')}처음부터</button>
-      <button class="btn" data-pa="run" ${ex ? '' : 'disabled title="저장된 예제가 없어요"'}>${ci('play')}예제로 실행</button>
-      <span class="sp"></span>
-      <div class="pstat"><span data-p="time">0:00</span><span>오타 <b data-p="typo">0</b></span><span><b data-p="pct">0</b>%</span></div>
-    </div>
-    <div class="pbody">
-      <div class="pcode" tabindex="0" role="textbox" aria-multiline="true" aria-label="모범 답안 따라 치기">${lines.map((_, l) => `<div class="ln" data-l="${l}"><span class="no">${l + 1}</span><span class="tx"></span></div>`).join('')}<span class="phint">누르고 치기 시작하세요</span></div>
-      <div class="pside"><div class="pnote hidden"></div></div>
-    </div>
-    <div class="pfoot"><span class="faint">들여쓰기는 자동으로 채워져요. 여기서 친 코드는 기록되지 않아요.</span></div>
-  </div>`;
-  const root = $('.prac', T.el), box = $('.pcode', T.el), lnEl = $$('.ln', box), txEl = $$('.tx', box), foot = $('.pfoot', T.el), noteEl = $('.pnote', T.el);
-  const pv = k => $(`[data-p="${k}"]`, T.el);
-  let typed = [], bad = 0, typos = 0, t0 = 0, doneAt = 0, done = false, blind = false, peekLine = -1, lastLine = 0, timer = 0;
-  const lineAt = p => { let l = 0; while (l + 1 < starts.length && starts[l + 1] <= p) l++; return l; };
-  const show = ch => ch === '\n' ? '↵' : ch === ' ' ? '·' : ch === '\t' ? '→' : esc(ch);
-  const renderLine = l => {
-    const s = starts[l], Ln = lines[l], pos = typed.length, last = l === lines.length - 1;
-    let h = '';
-    for (let c = 0; c < Ln.length; c++) {
-      const i = s + c;
-      if (i < pos) { const ch = typed[i]; h += ch === Ln[c] ? (cls[l][c] ? `<span class="${cls[l][c]}">${esc(ch)}</span>` : esc(ch)) : `<span class="bad">${show(ch)}</span>`; }
-      else if (i === pos) h += `<span class="pend cur">${esc(Ln[c])}</span>`;
-      else { h += `<span class="pend">${esc(Ln.slice(c))}</span>`; break; }
-    }
-    const nl = s + Ln.length;
-    if (!last) { if (nl < pos && typed[nl] !== '\n') h += `<span class="bad">${show(typed[nl])}</span>`; else if (nl === pos) h += '<span class="cur"> </span>'; }
-    else if (nl === pos && !done) h += '<span class="cur"> </span>';
-    txEl[l].innerHTML = h;
-  };
-  const sync = () => {
-    const pos = typed.length, cur = lineAt(Math.min(pos, TXT.length));
-    if (peekLine !== cur) { lnEl[peekLine]?.classList.remove('peek'); peekLine = -1; }
-    lnEl[lastLine]?.classList.remove('now'); lnEl[cur].classList.add('now'); lastLine = cur;
-    pv('typo').textContent = typos; pv('pct').textContent = Math.floor(100 * pos / TXT.length);
-    const n = noteOf[cur];
-    if (n) {
-      noteEl.innerHTML = `<b>${n.n}. ${esc(n.title)}</b>${md(n.text)}`; noteEl.classList.remove('hidden');
-      const top = lnEl[cur].getBoundingClientRect().top - noteEl.parentElement.getBoundingClientRect().top;
-      noteEl.style.top = `${Math.max(8, Math.min(top - 2, noteEl.parentElement.clientHeight - noteEl.offsetHeight - 8))}px`;
-    } else noteEl.classList.add('hidden');
-    $('.cur', box)?.scrollIntoView({block: 'nearest', inline: 'nearest'});
-  };
-  const redraw = (a, b) => { for (let l = Math.max(0, Math.min(a, b)); l <= Math.min(lines.length - 1, Math.max(a, b)); l++) renderLine(l); sync(); };
-  const pop1 = () => { const i = typed.length - 1; if (typed.pop() !== TXT[i]) bad--; };
-  const fillIndent = () => { while (typed.length < TXT.length && (TXT[typed.length] === ' ' || TXT[typed.length] === '\t')) typed.push(TXT[typed.length]); };
-  const say = (html, c = '') => { foot.innerHTML = `<span class="${c}">${html}</span>`; };
-  const tick = () => { pv('time').textContent = fmt(Math.floor(((done ? doneAt : Date.now()) - (t0 || Date.now())) / 1000)); };
-  const put = ch => {
-    if (done || typed.length >= TXT.length) return;
-    if (bad >= MAX_BAD) { say('틀린 글자가 많아요. Backspace로 먼저 고치세요.', 'bad'); return; }
-    if (!t0) { t0 = Date.now(); clearInterval(timer); timer = setInterval(tick, 1000); }
-    const ok = ch === TXT[typed.length];
-    typed.push(ch); if (!ok) { bad++; typos++; }
-    if (ok && ch === '\n') fillIndent();
-    if (typed.length === TXT.length && bad === 0) finish();
-  };
-  const back = word => {
-    if (!typed.length) return;
-    const ls = starts[lineAt(typed.length)], seg = typed.slice(ls);
-    if (ls > 0 && seg.every(c => c === ' ' || c === '\t')) { while (typed.length > ls) pop1(); pop1(); return; }
-    if (!word) { pop1(); return; }
-    const w = c => /\w/.test(c), first = typed[typed.length - 1]; pop1();
-    while (typed.length > ls && typed[typed.length - 1] !== '\n' && (w(first) ? w(typed[typed.length - 1]) : typed[typed.length - 1] === ' ')) pop1();
-  };
-  const finish = () => {
-    done = true; doneAt = Date.now(); clearInterval(timer); tick(); root.classList.add('done');
-    const sec = Math.max(1, Math.round((doneAt - t0) / 1000));
-    say(`${ci('pass')} 다 쳤어요. ${sec >= 60 ? `${Math.floor(sec / 60)}분 ` : ''}${sec % 60}초, 오타 ${typos}개. <button class="btn" data-pa="reset">처음부터 다시</button>${blind ? '' : ' <button class="btn" data-pa="blindagain">가리고 다시</button>'}`, 'ok');
-  };
-  const reset = () => {
-    typed = []; bad = 0; typos = 0; t0 = 0; done = false; doneAt = 0; clearInterval(timer);
-    root.classList.remove('done'); pv('time').textContent = '0:00';
-    say('들여쓰기는 자동으로 채워져요. 여기서 친 코드는 기록되지 않아요.', 'faint');
-    fillIndent(); redraw(0, lines.length - 1);
-  };
-  const setBlind = on => {
-    blind = on; root.classList.toggle('blind', on);
-    const b = $('[data-pa=blind]', T.el); b.setAttribute('aria-pressed', on); b.innerHTML = on ? `${ci('eye')}보이기` : `${ci('eye-closed')}가리기`;
-    $('[data-pa=peek]', T.el).classList.toggle('hidden', !on);
-  };
-  const peek = () => { if (!blind) return; const l = lineAt(Math.min(typed.length, TXT.length)); peekLine = l; lnEl[l].classList.add('peek'); box.focus({preventScroll: true}); };
-  const run = async () => {
-    if (!ex) return;
-    say(`${spin()} 실행 중`, 'muted');
-    try {
-      const r = await api('/api/run', {lang: sol.lang, code: typed.join(''), input: ex.input});
-      const head = r.stage === 'compile' ? ['bad', '컴파일 에러'] : r.timeout ? ['bad', '시간 초과 (5초)'] : r.exit ? ['bad', `런타임 에러 (exit ${r.exit})`]
-        : !ex.expected?.trim() ? ['muted', '실행 완료'] : norm(r.stdout) === norm(ex.expected) ? ['ok', '예제와 같음'] : ['bad', '예제와 다름'];
-      foot.innerHTML = `<span class="${head[0]}">${esc(head[1])}</span>${r.ms != null ? `<span class="faint">${r.ms}ms</span>` : ''}${r.stderr ? `<pre>${esc(r.stderr)}</pre>` : ''}`;
-    } catch (e) { say(esc(e.message), 'bad'); }
-  };
-  box.addEventListener('keydown', e => {
-    if (e.isComposing || e.key === 'Process') { say('한/영 키를 눌러 영문 입력으로 바꿔 주세요.', 'bad'); e.preventDefault(); return; }
-    if (e.key === 'Escape') { box.blur(); return; }
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); return; }
-    if (e.ctrlKey && (e.key === ' ' || e.code === 'Space')) { e.preventDefault(); peek(); return; }
-    if (done) return;
-    const before = lineAt(Math.min(typed.length, TXT.length));
-    if (e.key === 'Backspace') { e.preventDefault(); back(e.ctrlKey || e.altKey); }
-    else if (e.key === 'Enter') { e.preventDefault(); put('\n'); }
-    else if (e.key === 'Tab') { e.preventDefault(); while (TXT[typed.length] === ' ' || TXT[typed.length] === '\t') put(TXT[typed.length]); }
-    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); put(e.key); }
-    else return;
-    e.stopPropagation();
-    redraw(before, lineAt(Math.min(typed.length, TXT.length)));
-  });
-  box.addEventListener('paste', e => e.preventDefault());
-  T.el.addEventListener('click', e => {
-    const b = e.target.closest('[data-pa]'); if (!b) return;
-    const a = b.dataset.pa;
-    if (a === 'blind') setBlind(!blind);
-    else if (a === 'peek') return peek();
-    else if (a === 'run') return run();
-    else if (a === 'blindagain') { setBlind(true); reset(); }
-    else if (a === 'reset') reset();
-    box.focus({preventScroll: true});
-  });
-  T.dispose.push(() => clearInterval(timer));
-  T.onCodeSize = () => sync();
-  T.focus = () => box.focus({preventScroll: true});
-  reset();
 };
 
 /* ================= settings tab ================= */
@@ -1398,7 +1242,7 @@ const OUTS = ['easy', 'ok', 'struggle', 'fail'];
 const OUT = {easy: ['쉬움', '힌트 없이 목표 시간 안에 맞힘'], ok: ['보통', '1단계 힌트까지 보고 목표 시간 안에 맞힘'],
   struggle: ['고전', '2단계 이상 힌트, 다른 풀이 참고, 또는 목표 시간 초과'], fail: ['실패', '포기']};
 const OC = {easy: 'var(--o-easy)', ok: 'var(--o-ok)', struggle: 'var(--o-str)', fail: 'var(--o-fail)'};
-const mark = o => `<span class="pt ${o}" style="--o:${OC[o]}"><i></i></span>`;
+const mark = o => `<span class="om ${o}" style="--o:${OC[o]}"><i></i></span>`;
 BUILD.skill = async T => {
   T.el.classList.add('skv');
   T.el.innerHTML = `<div class="skw"></div>`;
@@ -1439,7 +1283,7 @@ function drawSkill(T) {
       d += `H${x}V${Y(h.after)}`;
       const move = h.after === h.before ? `${LVT(h.before)} 그대로` : `${LVT(h.before)} → ${LVT(h.after)}`;
       const tip = `${h.id} ${h.title}\n${h.tier}  ${RL[h.result]}  ${h.min}분 / 목표 ${h.target_min}분\n${h.hint ? `힌트 ${h.hint}단계` : '힌트 없음'}${h.peeked ? ', 다른 풀이 봄' : ''}  →  ${OUT[h.outcome][0]}\n단계 ${move}  ·  ${h.at.slice(5, 10).replace('-', '/')}`;
-      pts += `<span class="pt ${h.outcome}" style="left:${x}%;top:${Y(h.before)}px;--o:${OC[h.outcome]}" tabindex="0" data-act="openq" data-id="${h.id}" data-tip="${esc(tip)}"><i></i></span>`;
+      pts += `<span class="om ${h.outcome}" style="left:${x}%;top:${Y(h.before)}px;--o:${OC[h.outcome]}" tabindex="0" data-act="openq" data-id="${h.id}" data-tip="${esc(tip)}"><i></i></span>`;
     });
     d += off ? 'H100' : `H${X(t.rounds + .5)}`;
     const up = t.need === 1 ? '다음에 쉬움이면 한 단계 올라가요' : `쉬움 2번 연속이면 한 단계 올라가요 (지금 ${t.streak}번)`;
@@ -1595,7 +1439,7 @@ function renderStatus() {
   });
   if (ST.overall.status === 'running') jobs.push(['overall', '전체 리뷰']);
   if (ST.sync.status === 'running') jobs.push(['set', '동기화']);
-  left += jobs.map(([k, l]) => `<button data-act="open" data-k="${k}">${spin()}${esc(l)}</button>`).join('');
+  left += jobs.map(([k, l]) => k.startsWith('sol:') ? `<button data-act="opensol" data-id="${k.slice(4)}">${spin()}${esc(l)}</button>` : `<button data-act="open" data-k="${k}">${spin()}${esc(l)}</button>`).join('');
   if (kind === 'code') {
     if (L.run?.state === 'done') right += `<button class="${L.run.cls}" data-act="ptab" data-v="run">${ci(L.run.cls === 'ok' ? 'pass' : L.run.cls === 'bad' ? 'error' : 'check')}${esc(L.run.head)}</button>`;
     right += `<button data-act="langmenu" data-id="${id}" data-tip="언어">${esc(langLabel(L.lang))}</button>`;
@@ -1700,7 +1544,8 @@ const ACT = {
     try { await api(`/api/solution/${id}`, {}); await loadProb(id); } catch (e) { toast(e.message); }
     redrawProblem(id);
   },
-  practice: b => openTab(`prac:${b.dataset.id}`),
+  fbmode: b => TB[UI.active]?.setMode?.(b.dataset.v),
+  opensol: async b => { const k = `fb:${b.dataset.id}`; await openTab(k); TB[k]?.setMode('sol'); },
   reoverall: () => startOverall(),
   note: b => TB[UI.active]?.pick?.(+b.dataset.n),
   s2: () => { UI.s2 = 'open'; render(); },
@@ -1797,7 +1642,7 @@ pickBtn.addEventListener('mousedown', e => e.preventDefault());
 pickBtn.addEventListener('click', () => { pickBtn.classList.add('hidden'); const id = ctxId(); quoteInto(id, picked); getSelection().removeAllRanges(); });
 document.addEventListener('mouseup', () => setTimeout(() => {
   const s = getSelection(), t = s && !s.isCollapsed ? s.toString().trim() : '';
-  const inDoc = t && s.anchorNode && s.anchorNode.parentElement?.closest('.doc article, .notes, .pnote') && s2Mode(ctxId()) === 'qa';
+  const inDoc = t && s.anchorNode && s.anchorNode.parentElement?.closest('.doc article, .notes') && s2Mode(ctxId()) === 'qa';
   if (!inDoc) { pickBtn.classList.add('hidden'); return; }
   const rc = s.getRangeAt(0).getBoundingClientRect();
   picked = t; pickBtn.classList.remove('hidden');
@@ -1860,11 +1705,15 @@ async function boot() {
   // old links from the previous UI
   const m = location.hash.match(/^#\/(solve|record|practice)\/(\d+)/);
   if (m) {
-    const id = +m[2], k = {solve: 'code', record: 'fb', practice: 'prac'}[m[1]] + ':' + id;
+    const id = +m[2], k = {solve: 'code', record: 'fb', practice: 'fb'}[m[1]] + ':' + id;
     if (!UI.tabs.includes(k)) UI.tabs.push(k);
     UI.active = k; history.replaceState(null, '', location.pathname);
   }
-  UI.tabs = UI.tabs.filter(k => /^(code|fb|sol|prac|att):\d+(:\d+)?$|^(set|overall|skill)$/.test(k));
+  // the model answer and 따라 치기 tabs are gone: the answer is the feedback tab's second pane
+  const old = k => k.replace(/^(sol|prac):/, 'fb:');
+  if (UI.active) UI.active = old(UI.active);
+  if (UI.preview) UI.preview = old(UI.preview);
+  UI.tabs = UI.tabs.map(old).filter((k, i, a) => a.indexOf(k) === i && /^(code|fb|att):\d+(:\d+)?$|^(set|overall|skill)$/.test(k));
   if (UI.active && !UI.tabs.includes(UI.active)) UI.active = UI.tabs[0] || null;
   if (!UI.tabs.includes(UI.preview)) UI.preview = null;
   render();
