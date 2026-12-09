@@ -181,6 +181,24 @@ def start_session(pid):
         return s
 
 
+def set_session_time(pid, sec, pause=False):
+    """Correct the running round's timer (e.g. after leaving it running). Only a live session, never past attempts."""
+    p = session_path(pid)
+    s = read_json(p, None)
+    if not s:
+        raise ValueError("진행 중인 타이머가 없어요")
+    sec = int(sec)
+    if not 0 <= sec <= 24 * 3600:
+        raise ValueError("0분에서 24시간 사이로 입력해 주세요")
+    s["accumulated"] = sec
+    if pause:
+        s["running"] = False
+    if s.get("running"):
+        s["resumed_at"] = time.time()
+    write_json(p, s)
+    return s
+
+
 def session_view(pid):
     s = read_json(session_path(pid), None)
     if not s:
@@ -2003,6 +2021,10 @@ class Handler(BaseHTTPRequestHandler):
                 with LOCK:
                     pause_session(b["id"])
                 return self.send(200, session_view(b["id"]))
+            if path == "/api/session/set":
+                with LOCK:
+                    set_session_time(b["id"], b.get("sec", 0), bool(b.get("pause")))
+                return self.send(200, session_view(b["id"]))
             if path == "/api/session/reset":
                 with LOCK:
                     session_path(b["id"]).unlink(missing_ok=True)
@@ -2097,13 +2119,13 @@ def main():
     RECORDS.mkdir(parents=True, exist_ok=True)
     recover_stale_jobs()
     if start_sync():
-        print("solved.ac 동기화를 시작했어요")
+        print("Started solved.ac sync")
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    print(f"코테 코치 실행 중 → http://127.0.0.1:{port}  (종료: Ctrl+C)")
+    print(f"Kote Coach running → http://127.0.0.1:{port}  (Ctrl+C to stop)")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
-        print("\n종료")
+        print("\nStopped")
 
 
 if __name__ == "__main__":

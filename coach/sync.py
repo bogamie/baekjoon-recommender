@@ -37,7 +37,7 @@ def ok(*args, cwd=DATA):
 
 
 def say(msg):
-    print(f"[동기화] {msg}")
+    print(f"[sync] {msg}")
 
 
 def has_remote():
@@ -67,42 +67,42 @@ def fetch():
         git("fetch", "-q", REMOTE, BRANCH, timeout=30)
         return True
     except (RuntimeError, subprocess.TimeoutExpired) as e:
-        say(f"원격 저장소에 연결하지 못해 로컬 데이터로 계속해요 ({e})")
+        say(f"Could not reach the remote; continuing with local data ({e})")
         return False
 
 
 def sync():
     if not mounted():
-        say("data/가 data 브랜치에 연결돼 있지 않아요. `make setup`을 먼저 하세요.")
+        say("data/ is not mounted on the data branch. Run `make setup` first.")
         return 1
     old = git("rev-parse", "HEAD")
     synced = git("rev-parse", "-q", "--verify", f"{REMOTE}/{BRANCH}", check=False)  # last seen remote
     amended = commit_local()
     if not has_remote():
-        say("원격 저장소가 없어 로컬에만 저장했어요")
+        say("No remote; saved locally only")
         return 0
     if not fetch():
         return 0
     head = git("rev-parse", "HEAD")
     remote = git("rev-parse", f"{REMOTE}/{BRANCH}")
     if head == remote:
-        say("이미 최신이에요")
+        say("Already up to date")
     elif ok("merge-base", "--is-ancestor", remote, head):
         git("push", "-q", REMOTE, f"HEAD:{BRANCH}", timeout=60)
-        say("올렸어요")
+        say("Pushed")
     elif ok("merge-base", "--is-ancestor", head, remote):
         git("merge", "-q", "--ff-only", remote)
-        say("다른 컴의 기록을 받았어요")
+        say("Pulled records from the other computer")
     elif head == synced:
         # nothing new here; the other computer amended today's commit
         git("reset", "-q", "--hard", remote)
-        say("다른 컴의 기록을 받았어요")
+        say("Pulled records from the other computer")
     elif amended and remote == old:
         git("push", "-q", f"--force-with-lease={BRANCH}:{remote}", REMOTE, f"HEAD:{BRANCH}", timeout=60)
-        say("오늘 커밋에 합쳐서 올렸어요")
+        say("Amended today's commit and pushed")
     else:
-        say("⚠ 이 컴과 원격의 기록이 갈라졌어요 (다른 컴에서 올리기 전에 여기서도 풀었을 때).")
-        say("  아무것도 덮어쓰지 않았어요. 로컬 기록으로 계속하고, 합치는 건 Claude에게 부탁하세요.")
+        say("⚠ Local and remote records have diverged (solved here before the other computer pushed).")
+        say("  Nothing was overwritten. Continuing with local records; ask Claude to merge them.")
         return 1
     return 0
 
@@ -114,19 +114,19 @@ def running_jobs():
             r = json.loads(meta.read_text())
         except (OSError, ValueError):
             continue
-        for k, name in (("feedback_status", "피드백"), ("solution_status", "모범 답안"), ("hint_status", "힌트")):
+        for k, name in (("feedback_status", "feedback"), ("solution_status", "model answer"), ("hint_status", "hint")):
             if r.get(k) == "running":
                 jobs.append(f"{meta.parent.name} {name}")
         qa = meta.parent / "qa.json"
         if qa.exists():
             try:
                 if json.loads(qa.read_text()).get("status") == "running":
-                    jobs.append(f"{meta.parent.name} 질문")
+                    jobs.append(f"{meta.parent.name} question")
             except (OSError, ValueError):
                 pass
     try:
         if json.loads((DATA / "coach" / "overall.json").read_text()).get("status") == "running":
-            jobs.append("전체 리뷰")
+            jobs.append("overall review")
     except (OSError, ValueError):
         pass
     return jobs
@@ -140,10 +140,10 @@ def wait():
         if not jobs:
             return 0
         if time.time() - start > WAIT_MAX:
-            say(f"기다리다 그만 끌게요. 끝나지 않은 작업: {', '.join(jobs)}")
+            say(f"Stopped waiting. Unfinished jobs: {', '.join(jobs)}")
             return 0
         if jobs != shown:
-            say(f"AI 작업이 끝나길 기다려요: {', '.join(jobs)} (Ctrl+C로 취소)")
+            say(f"Waiting for AI jobs: {', '.join(jobs)} (Ctrl+C to cancel)")
             shown = jobs
         time.sleep(3)
 
@@ -160,16 +160,16 @@ def pause():
             sess["accumulated"] = int(el)
             sess["running"] = False
             f.write_text(json.dumps(sess, ensure_ascii=False, indent=2))
-            say(f"{f.parent.name} 타이머를 일시정지했어요 ({int(el) // 60}분)")
+            say(f"Paused timer for {f.parent.name} ({int(el) // 60} min)")
     return 0
 
 
 def setup():
     if mounted():
-        say("이미 연결돼 있어요")
+        say("Already mounted")
         return 0
     if DATA.exists() and any(DATA.iterdir()):
-        say("data/에 파일이 있어 연결하지 않았어요. 비우거나 다른 곳으로 옮긴 뒤 다시 하세요.")
+        say("data/ is not empty, so it was not mounted. Empty or move it, then retry.")
         return 1
     if DATA.exists():
         DATA.rmdir()
@@ -178,16 +178,16 @@ def setup():
         git("worktree", "add", "-q", str(DATA), BRANCH, cwd=ROOT)
     else:
         git("worktree", "add", "-q", "--track", "-b", BRANCH, str(DATA), f"{REMOTE}/{BRANCH}", cwd=ROOT)
-    say("data/를 연결했어요. solved.ac 키(data/solvedac.json)는 직접 복사해 주세요.")
+    say("Mounted data/. Copy the solved.ac keys (data/solvedac.json) by hand.")
     return 0
 
 
 def status():
     if not mounted():
-        say("data/가 연결돼 있지 않아요")
+        say("data/ is not mounted")
         return 1
     print(git("log", "-3", "--format=%h %ad %s", "--date=format:%m-%d %H:%M"))
-    print(git("status", "--short") or "(변경 없음)")
+    print(git("status", "--short") or "(no changes)")
     return 0
 
 
@@ -201,5 +201,5 @@ if __name__ == "__main__":
     try:
         sys.exit(fn())
     except (RuntimeError, subprocess.TimeoutExpired) as e:
-        say(f"실패: {e}")
+        say(f"Failed: {e}")
         sys.exit(1)

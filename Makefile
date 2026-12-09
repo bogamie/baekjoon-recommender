@@ -21,12 +21,12 @@ up: sync start open
 
 start:
 	@if [ -f $(PID) ] && kill -0 $$(cat $(PID)) 2>/dev/null; then \
-		echo "이미 켜져 있어요 → $(URL)"; \
+		echo "Already running → $(URL)"; \
 	else \
 		nohup python3 coach/server.py $(PORT) > $(LOG) 2>&1 & echo $$! > $(PID); \
 		sleep 0.7; \
-		if kill -0 $$(cat $(PID)) 2>/dev/null; then echo "서버를 켰어요 → $(URL)"; \
-		else echo "서버를 켜지 못했어요. 로그:"; cat $(LOG); rm -f $(PID); exit 1; fi; \
+		if kill -0 $$(cat $(PID)) 2>/dev/null; then echo "Server started → $(URL)"; \
+		else echo "Server failed to start. Log:"; cat $(LOG); rm -f $(PID); exit 1; fi; \
 	fi
 
 stop:
@@ -36,8 +36,8 @@ stop:
 	@python3 coach/sync.py push || true
 
 halt:
-	@if [ -f $(PID) ] && kill $$(cat $(PID)) 2>/dev/null; then echo "서버를 껐어요"; \
-	else echo "켜진 서버가 없어요"; fi
+	@if [ -f $(PID) ] && kill $$(cat $(PID)) 2>/dev/null; then echo "Server stopped"; \
+	else echo "No server running"; fi
 	@rm -f $(PID)
 
 restart: halt start
@@ -49,14 +49,14 @@ setup:
 	@python3 coach/sync.py setup
 
 status:
-	@if [ -f $(PID) ] && kill -0 $$(cat $(PID)) 2>/dev/null; then echo "켜져 있어요 → $(URL)"; \
-	else echo "꺼져 있어요"; fi
+	@if [ -f $(PID) ] && kill -0 $$(cat $(PID)) 2>/dev/null; then echo "Running → $(URL)"; \
+	else echo "Not running"; fi
 
 log:
 	@tail -n 50 -f $(LOG)
 
 open:
-	@xdg-open $(URL) >/dev/null 2>&1 || echo "브라우저에서 $(URL) 를 여세요"
+	@xdg-open $(URL) >/dev/null 2>&1 || echo "Open $(URL) in a browser"
 
 dev:
 	python3 coach/server.py $(PORT)
