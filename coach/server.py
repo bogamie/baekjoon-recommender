@@ -20,6 +20,7 @@ DATA = ROOT / "data"
 RECORDS = DATA / "records"
 STATIC = Path(__file__).resolve().parent / "static"
 LOCK = threading.RLock()
+WIN = os.name == "nt"
 
 LANGS = {
     "cpp": {"ext": "cpp", "label": "C++17"},
@@ -45,8 +46,15 @@ def write_json(path, obj):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
-    tmp.replace(path)
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n")
+    for i in range(20):
+        try:
+            tmp.replace(path)
+            return
+        except PermissionError:  # Windows: another thread has the file open for a moment
+            if i == 19:
+                raise
+            time.sleep(0.05)
 
 
 def now_iso():
@@ -59,6 +67,8 @@ def settings():
     s.setdefault("language", "cpp")
     s.setdefault("exam_date", "")
     s.setdefault("exam_name", "")
+    if s.get("ai") not in AI_CLIS:
+        s["ai"] = "claude"
     return s
 
 
@@ -210,36 +220,44 @@ def session_view(pid):
 def run_code(lang, code, stdin, timeout=5):
     if lang not in LANGS:
         return {"ok": False, "stage": "setup", "stderr": f"지원하지 않는 언어: {lang}"}
-    with tempfile.TemporaryDirectory(prefix="coach-run-") as tmp:
+    # utf-8 everywhere: Windows would otherwise use its ANSI code page (cp949) for pipes
+    io = {"capture_output": True, "text": True, "encoding": "utf-8", "errors": "replace"}
+    with tempfile.TemporaryDirectory(prefix="coach-run-", ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
+        exe = str(tmp / ("a.exe" if WIN else "a.out"))
+        # Windows gives a program a 1 MB stack; BOJ-style deep recursion needs more
+        stack = ["-Wl,--stack,268435456"] if WIN else []
+        env = None
         try:
-            if lang == "cpp":
-                src = tmp / "main.cpp"
-                src.write_text(code, encoding="utf-8")
-                c = subprocess.run(["g++", "-O2", "-std=c++17", "-o", str(tmp / "a.out"), str(src)],
-                                   capture_output=True, text=True, timeout=30)
-                cmd = [str(tmp / "a.out")]
-            elif lang == "c":
-                src = tmp / "main.c"
-                src.write_text(code, encoding="utf-8")
-                c = subprocess.run(["gcc", "-O2", "-std=c11", "-o", str(tmp / "a.out"), str(src), "-lm"],
-                                   capture_output=True, text=True, timeout=30)
-                cmd = [str(tmp / "a.out")]
+            if lang in ("cpp", "c"):
+                tool = shutil.which("g++" if lang == "cpp" else "gcc")
+                if not tool:
+                    return {"ok": False, "stage": "setup",
+                            "stderr": f"{'g++' if lang == 'cpp' else 'gcc'}를 찾을 수 없어요. 설치하고 PATH에 넣어 주세요."}
+                src = tmp / f"main.{lang}"
+                src.write_text(code, encoding="utf-8", newline="\n")
+                std = ["-std=c++17"] if lang == "cpp" else ["-std=c11"]
+                c = subprocess.run([tool, "-O2", *std, "-o", exe, str(src), *([] if lang == "cpp" else ["-lm"]), *stack],
+                                   timeout=30, **io)
+                cmd = [exe]
             elif lang == "java":
+                if not shutil.which("javac"):
+                    return {"ok": False, "stage": "setup", "stderr": "javac를 찾을 수 없어요. JDK를 설치하고 PATH에 넣어 주세요."}
                 src = tmp / "Main.java"
-                src.write_text(code, encoding="utf-8")
-                c = subprocess.run(["javac", "-encoding", "UTF-8", str(src)],
-                                   capture_output=True, text=True, timeout=60)
-                cmd = ["java", "-Xss256m", "-cp", str(tmp), "Main"]
+                src.write_text(code, encoding="utf-8", newline="\n")
+                c = subprocess.run(["javac", "-encoding", "UTF-8", str(src)], timeout=60, **io)
+                cmd = ["java", "-Xss256m", "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8",
+                       "-Dstderr.encoding=UTF-8", "-cp", str(tmp), "Main"]
             else:
                 src = tmp / "main.py"
-                src.write_text(code, encoding="utf-8")
+                src.write_text(code, encoding="utf-8", newline="\n")
                 c = None
                 cmd = [sys.executable, str(src)]
+                env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
             if c is not None and c.returncode != 0:
                 return {"ok": False, "stage": "compile", "stderr": c.stderr[-8000:]}
             t0 = time.perf_counter()
-            r = subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=timeout, cwd=tmp)
+            r = subprocess.run(cmd, input=stdin, timeout=timeout, cwd=tmp, env=env, **io)
             ms = int((time.perf_counter() - t0) * 1000)
             return {"ok": r.returncode == 0, "stage": "run", "exit": r.returncode, "ms": ms,
                     "stdout": r.stdout[-20000:], "stderr": r.stderr[-8000:]}
@@ -247,7 +265,7 @@ def run_code(lang, code, stdin, timeout=5):
             return {"ok": False, "stage": "run", "stderr": f"시간 초과 ({timeout}초)", "timeout": True}
 
 
-# ---------------------------------------------------------------- AI coach (claude -p)
+# ---------------------------------------------------------------- AI coach (claude -p, gemini, codex)
 COACH_RULES = """너는 백준으로 기업 코딩테스트를 준비하는 학생의 1:1 코치다. 한국어로, 짧고 구체적으로 말한다.
 목표는 특정 회사 하나가 아니라 기업 코딩테스트 전반이고, 두 갈래를 함께 본다.
 - 일반 기업(카카오, 네이버 등): 주로 프로그래머스처럼 solution 함수를 완성하는 방식. 여러 문제를 몇 시간 안에 풀고, 유형이 골고루 나오며 효율성(시간복잡도)도 본다.
@@ -265,17 +283,60 @@ COACH_RULES = """너는 백준으로 기업 코딩테스트를 준비하는 학�
 - 이름 때문에 실제로 행과 열이 뒤바뀐 경우(배열 인덱스 순서와 경계 비교 상대가 어긋나서 틀리거나 틀릴 수 있는 경우)만 버그로 지적한다."""
 
 
-def find_claude():
-    return shutil.which("claude") or str(Path.home() / ".local/bin/claude")
+# Which CLI answers is a setting (settings.json "ai"). Each runs non-interactively with the prompt on
+# stdin and the user's own login, without tools that could change files: the prompt holds everything.
+AI_CLIS = {
+    "claude": {"label": "Claude Code", "bin": "claude"},
+    "gemini": {"label": "Gemini CLI", "bin": "gemini"},
+    "codex": {"label": "Codex CLI", "bin": "codex"},
+}
+_cli_cache = {"at": 0, "found": {}}
 
 
-def call_claude(prompt, timeout=420):
-    r = subprocess.run([find_claude(), "-p", "--tools", "", "--output-format", "text"],
-                       input=prompt, capture_output=True, text=True, timeout=timeout,
-                       cwd=str(DATA))
-    if r.returncode != 0 or not r.stdout.strip():
-        raise RuntimeError((r.stderr or r.stdout or "claude 실행 실패").strip()[-2000:])
-    return r.stdout.strip()
+def find_cli(key):
+    name = AI_CLIS[key]["bin"]
+    hit = shutil.which(name)
+    if hit:
+        return hit
+    for p in (Path.home() / ".local" / "bin" / name, Path.home() / ".local" / "bin" / f"{name}.exe"):
+        if p.is_file():
+            return str(p)
+    return None
+
+
+def ai_view():
+    """The CLIs and whether each is installed (cached 30 s, since /api/state is polled)."""
+    if time.time() - _cli_cache["at"] > 30:
+        _cli_cache["found"] = {k: bool(find_cli(k)) for k in AI_CLIS}
+        _cli_cache["at"] = time.time()
+    return {k: {"label": v["label"], "found": _cli_cache["found"].get(k, False)} for k, v in AI_CLIS.items()}
+
+
+def call_ai(prompt, timeout=420):
+    key = settings()["ai"]
+    label = AI_CLIS[key]["label"]
+    exe = find_cli(key)
+    if not exe:
+        raise RuntimeError(f"{label}를 찾을 수 없어요. 설치하고 로그인했는지 확인하거나, 설정에서 다른 AI를 고르세요.")
+    io = {"input": prompt, "capture_output": True, "text": True, "encoding": "utf-8", "errors": "replace",
+          "timeout": timeout}
+    # Gemini and Codex are agents that look around their folder; an empty one keeps them on the prompt
+    with tempfile.TemporaryDirectory(prefix="coach-ai-", ignore_cleanup_errors=True) as tmp:
+        out = Path(tmp) / "answer.txt"
+        if key == "claude":
+            r = subprocess.run([exe, "-p", "--tools", "", "--output-format", "text"], cwd=str(DATA), **io)
+        elif key == "gemini":
+            # plan = read-only approval mode; without --skip-trust an unknown folder falls back to default mode
+            r = subprocess.run([exe, "-o", "text", "--approval-mode", "plan", "--skip-trust"], cwd=tmp, **io)
+        else:
+            r = subprocess.run([exe, "exec", "--skip-git-repo-check", "--sandbox", "read-only", "--ephemeral",
+                                "--color", "never", "-o", str(out), "-"], cwd=tmp, **io)
+        text = r.stdout
+        if key == "codex" and out.exists():
+            text = out.read_text(encoding="utf-8", errors="replace")
+    if r.returncode != 0 or not text.strip():
+        raise RuntimeError((r.stderr or r.stdout or f"{label} 실행 실패").strip()[-2000:])
+    return text.strip()
 
 
 def history_lines(limit=25, exclude=None):
@@ -845,7 +906,7 @@ def cancel_resolved_reviews():
             fb = rec_dir(orig) / "feedback.md"
             if fb.exists() and r.get("feedback_status") != "running":
                 what = f"비슷한 문제 {q['id']}번으로 하려던 복습" if q["id"] != orig else "이 문제를 다시 푸는 복습"
-                with fb.open("a", encoding="utf-8") as f:
+                with fb.open("a", encoding="utf-8", newline="\n") as f:
                     who = obj(f"{e['id']} {title}".strip())
                     f.write(f"\n\n> 복습 취소 ({md(now_iso()[:10])}): 그 뒤 {who} 힌트 없이 목표 시간 안에 풀어서, {what}은 하지 않아요.")
 
@@ -1398,7 +1459,7 @@ def feedback_job(pid):
     d = rec_dir(pid)
     body, nxt, status, err = None, [], "done", ""
     try:
-        text = call_claude(build_problem_prompt(pid))
+        text = call_ai(build_problem_prompt(pid))
         body, nxt = parse_next(text)
     except Exception as e:  # noqa: BLE001
         status, err = "error", str(e)
@@ -1415,7 +1476,7 @@ def feedback_job(pid):
                 write_json(d / "meta.json", r)
     if body is not None:
         try:
-            (d / "feedback.md").write_text(body + step_note(record(pid)), encoding="utf-8")
+            (d / "feedback.md").write_text(body + step_note(record(pid)), encoding="utf-8", newline="\n")
         except OSError as e:
             status, err = "error", str(e)
     with LOCK:
@@ -1429,7 +1490,7 @@ def feedback_job(pid):
 def overall_job():
     st_path = DATA / "coach" / "overall.json"
     try:
-        text = call_claude(build_overall_prompt())
+        text = call_ai(build_overall_prompt())
         body, nxt = parse_next(text)
         nxt = [x for x in nxt if x["kind"] == "next"]
         st, _ = compute_ladder(ladder_events())
@@ -1438,7 +1499,7 @@ def overall_job():
         recs = [{**x, "reason": SHOWN_REASON["weak"], "why": x.get("reason", "")} for x in recs]
         added = add_to_plan(recs, group="약점 보완", front=True) if recs else []
         body += recs_note([x for x in recs if x["id"] in added], notes, "계획 맨 앞에 추가")
-        (DATA / "coach" / "overall.md").write_text(body, encoding="utf-8")
+        (DATA / "coach" / "overall.md").write_text(body, encoding="utf-8", newline="\n")
         write_json(st_path, {"status": "done", "at": now_iso()})
     except Exception as e:  # noqa: BLE001
         write_json(st_path, {"status": "error", "error": str(e), "at": now_iso()})
@@ -1519,7 +1580,7 @@ def build_hint_prompt(pid, r, code, lang, level, elapsed):
 def hint_job(pid, code, lang, level, elapsed):
     d = rec_dir(pid)
     try:
-        text = call_claude(build_hint_prompt(pid, record(pid), code, lang, level, elapsed), timeout=240)
+        text = call_ai(build_hint_prompt(pid, record(pid), code, lang, level, elapsed), timeout=240)
         err = ""
     except Exception as e:  # noqa: BLE001
         text, err = "", str(e)
@@ -1595,6 +1656,8 @@ def check_solution(sol, lang, example):
     if not example or not example.get("input", "").strip() or not example.get("expected", "").strip():
         return {"status": "none", "detail": "저장된 예제가 없어서 실행해 보지 못했어요."}
     r = run_code(lang, sol["code"], example["input"])
+    if r.get("stage") == "setup":
+        return {"status": "none", "detail": f"실행해 보지 못했어요: {r.get('stderr', '')}"}
     if r.get("stage") == "compile":
         return {"status": "fail", "detail": "컴파일 에러:\n" + r["stderr"][-1500:]}
     if r.get("timeout"):
@@ -1672,14 +1735,14 @@ def solution_job(pid):
         draft = read_json(d / "draft.json", None) or {}
         example = {"input": draft.get("input", ""), "expected": draft.get("expected", "")}
         prompt = build_solution_prompt(pid, r, lang, example)
-        text = call_claude(prompt, timeout=300)
+        text = call_ai(prompt, timeout=300)
         sol = parse_solution(text)
         check = check_solution(sol, lang, example)
         if check["status"] == "fail":  # one repair round with the failure
             fix = (f"{prompt}\n\n[네가 앞서 낸 답]\n```{lang}\n{sol['raw']}\n```\n\n이 코드를 예제로 실행했더니 문제가 있었다:\n"
                    f"{check['detail']}\n\n원인을 고친 전체 답을 같은 형식(코드 블록 + json 블록)으로 다시 내라. 마커 규칙도 그대로 지켜라.")
             try:
-                sol2 = parse_solution(call_claude(fix, timeout=300))
+                sol2 = parse_solution(call_ai(fix, timeout=300))
                 check2 = check_solution(sol2, lang, example)
                 if check2["status"] != "fail":
                     sol, check = sol2, check2
@@ -1823,7 +1886,7 @@ def qa_job(pid):
     try:
         r = record(pid)
         q = read_qa(pid)
-        text = call_claude(build_qa_prompt(pid, r, q["messages"]), timeout=240)
+        text = call_ai(build_qa_prompt(pid, r, q["messages"]), timeout=240)
         with LOCK:
             q = read_qa(pid)
             q["messages"].append({"role": "coach", "text": text.strip(), "at": now_iso()})
@@ -2061,7 +2124,7 @@ def state_view():
             "next": next_pick(queue, pl["groups"], active, evs), "ladder": ladder_view(st, g),
             "upcoming": upcoming(queue, pl["groups"], active, evs),
             "global_tier": level_tier(g),
-            "stats": compute_stats(), "langs": LANGS, "results": RESULTS, "sync": sync_view(),
+            "stats": compute_stats(), "langs": LANGS, "ais": ai_view(), "results": RESULTS, "sync": sync_view(),
             "overall": {**ov, "md": ov_md.read_text(encoding="utf-8") if ov_md.exists() else ""}}
 
 
@@ -2099,7 +2162,7 @@ def act_finish(body):
         elapsed = session_elapsed(s) if s else int(body.get("elapsed", 0))
         n = len(r["attempts"]) + 1
         code_file = f"attempt_{n}.{LANGS.get(lang, {'ext': 'txt'})['ext']}"
-        (d / code_file).write_text(body.get("code", ""), encoding="utf-8")
+        (d / code_file).write_text(body.get("code", ""), encoding="utf-8", newline="\n")
         r["attempts"].append({"n": n, "result": result, "elapsed_sec": elapsed, "at": now_iso(),
                               "lang": lang, "code_file": code_file, "memo": body.get("memo", ""),
                               "hint_used": bool(body.get("hint_used")), "hints": len(current_hints(r))})
@@ -2236,9 +2299,11 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/settings":
                 s = settings()
                 old_handle = s["handle"]
-                for k in ("handle", "language", "exam_date", "exam_name"):
+                for k in ("handle", "language", "exam_date", "exam_name", "ai"):
                     if k in b:
                         s[k] = str(b[k]).strip()
+                if s["ai"] not in AI_CLIS:
+                    return self.send(400, {"error": "지원하지 않는 AI예요"})
                 write_json(DATA / "settings.json", s)
                 if s["handle"] and s["handle"] != old_handle:
                     start_sync()
@@ -2296,6 +2361,8 @@ def recover_stale_jobs():
 
 
 def main():
+    for f in (sys.stdout, sys.stderr):  # a Windows console or log may not take every character
+        f.reconfigure(errors="replace")
     port = int(os.environ.get("PORT", sys.argv[1] if len(sys.argv) > 1 else 8765))
     RECORDS.mkdir(parents=True, exist_ok=True)
     recover_stale_jobs()

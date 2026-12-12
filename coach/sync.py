@@ -4,6 +4,8 @@ data/ is a git worktree of the `data` branch, so practice records never add
 commits to main. Each day keeps one commit ("Data YYYY-MM-DD"): later syncs on
 the same day amend it.
 
+Usually run through `make` (Linux/macOS) or `kote` (Windows), see coach/run.py.
+
   python3 coach/sync.py setup   mount the data branch at data/ (fresh clone)
   python3 coach/sync.py pull    before starting: save local changes, take the remote's
   python3 coach/sync.py push    after stopping: save local changes and upload them
@@ -26,7 +28,8 @@ WAIT_MAX = 480  # seconds; the coach's own timeout is 420
 
 
 def git(*args, cwd=DATA, check=True, timeout=60):
-    p = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    p = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8",
+                       errors="replace", timeout=timeout)
     if check and p.returncode:
         raise RuntimeError(f"git {' '.join(args)}: {p.stderr.strip() or p.stdout.strip()}")
     return p.stdout.strip()
@@ -73,7 +76,7 @@ def fetch():
 
 def sync():
     if not mounted():
-        say("data/ is not mounted on the data branch. Run `make setup` first.")
+        say("data/ is not mounted on the data branch. Run `make setup` (Windows: `kote setup`) first.")
         return 1
     old = git("rev-parse", "HEAD")
     synced = git("rev-parse", "-q", "--verify", f"{REMOTE}/{BRANCH}", check=False)  # last seen remote
@@ -111,7 +114,7 @@ def running_jobs():
     jobs = []
     for meta in (DATA / "records").glob("*/meta.json"):
         try:
-            r = json.loads(meta.read_text())
+            r = json.loads(meta.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         for k, name in (("feedback_status", "feedback"), ("solution_status", "model answer"), ("hint_status", "hint")):
@@ -120,12 +123,12 @@ def running_jobs():
         qa = meta.parent / "qa.json"
         if qa.exists():
             try:
-                if json.loads(qa.read_text()).get("status") == "running":
+                if json.loads(qa.read_text(encoding="utf-8")).get("status") == "running":
                     jobs.append(f"{meta.parent.name} question")
             except (OSError, ValueError):
                 pass
     try:
-        if json.loads((DATA / "coach" / "overall.json").read_text()).get("status") == "running":
+        if json.loads((DATA / "coach" / "overall.json").read_text(encoding="utf-8")).get("status") == "running":
             jobs.append("overall review")
     except (OSError, ValueError):
         pass
@@ -152,14 +155,14 @@ def pause():
     """Pause running timers; same as the server's pause_session. Run only with the server stopped."""
     for f in (DATA / "records").glob("*/session.json"):
         try:
-            sess = json.loads(f.read_text())
+            sess = json.loads(f.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         if sess.get("running"):
             el = sess.get("accumulated", 0) + time.time() - sess["resumed_at"]
             sess["accumulated"] = int(el)
             sess["running"] = False
-            f.write_text(json.dumps(sess, ensure_ascii=False, indent=2))
+            f.write_text(json.dumps(sess, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n")
             say(f"Paused timer for {f.parent.name} ({int(el) // 60} min)")
     return 0
 
@@ -192,6 +195,8 @@ def status():
 
 
 if __name__ == "__main__":
+    for f in (sys.stdout, sys.stderr):  # a Windows console may not take every character
+        f.reconfigure(errors="replace")
     cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
     fn = {"setup": setup, "pull": sync, "push": sync,
           "wait": wait, "pause": pause, "status": status}.get(cmd)

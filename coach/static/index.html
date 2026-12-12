@@ -1305,6 +1305,8 @@ BUILD.set = async T => {
     <h3>코드</h3>
     <div class="it"><div class="lb">언어</div><div class="ds">새로 여는 문제에 쓸 언어예요.</div><div class="ctl"><select class="in" data-s="language">${Object.entries(ST.langs).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('')}</select></div></div>
     <div class="it"><div class="lb">글자 크기</div><div class="ctl"><div class="step"><button data-act="code-" data-tip="작게  Ctrl+-">${ci('remove')}</button><span class="cs-val">${codeSize}</span><button data-act="code+" data-tip="크게  Ctrl+=">${ci('add')}</button></div></div></div>
+    <h3>AI 코치</h3>
+    <div class="it"><div class="lb">AI</div><div class="ds">피드백, 힌트, 모범 답안, 질문, 전체 리뷰를 맡을 CLI예요. 이 컴퓨터에 설치하고 로그인해 두세요.</div><div class="ctl"><select class="in" data-s="ai">${Object.entries(ST.ais || {}).map(([k, v]) => `<option value="${k}" ${v.found ? '' : 'disabled'}>${esc(v.label)}${v.found ? '' : ' · 설치 안 됨'}</option>`).join('')}</select></div></div>
     <h3>화면</h3>
     <div class="it"><div class="lb">문서 너비</div><div class="ds">피드백과 전체 리뷰 글의 한 줄 길이예요.</div><div class="ctl"><select class="in" id="docW">${Object.entries(DOC_W).map(([k, v]) => `<option value="${k}" ${k === docW ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
     <h3>solved.ac</h3>
