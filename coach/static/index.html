@@ -250,7 +250,7 @@ pre.code code{background:none;border:0;padding:0;font:inherit}
 /* settings */
 /* 실력 tab: outcome colours are an ordered status scale (good, neutral, warning, critical); shapes carry it too */
 .skv{overflow:auto;--o-easy:#7DBB8A;--o-ok:#6A6A65;--o-str:#E3C068;--o-fail:var(--wa)}
-.skw{padding:34px 40px 80px;container-type:inline-size}
+.skw{padding:34px 40px;container-type:inline-size}
 .skh{display:flex;flex-wrap:wrap;align-items:stretch;gap:28px 52px;margin:0 12px 40px}
 .skhd{display:flex;flex-direction:column;justify-content:space-between;gap:18px}
 .gt{font-size:48px;line-height:.86;font-weight:650;color:var(--g);letter-spacing:-.03em;margin-top:-.04em}
@@ -293,9 +293,66 @@ pre.code code{background:none;border:0;padding:0;font:inherit}
 .om i{width:8px;height:8px;border-radius:50%;background:var(--o);box-shadow:0 0 0 2px var(--bgc)}
 .om.struggle i{width:7px;height:7px;border-radius:1.5px;transform:rotate(45deg)}
 .om.fail i{position:relative;background:none;box-shadow:none}
-.om.fail i::before,.om.fail i::after{content:"";position:absolute;left:-1px;right:-1px;top:3px;height:2px;border-radius:1px;background:var(--o);transform:rotate(45deg)}
+.om.fail i::before,.om.fail i::after{content:"";position:absolute;left:-1px;right:-1px;top:calc(50% - 1px);height:2px;border-radius:1px;background:var(--o);transform:rotate(45deg)}
 .om.fail i::after{transform:rotate(-45deg)}
 .om:hover i,.om:focus-visible i{scale:1.3}
+.tk.rw.can{cursor:pointer}
+.tk .nm i.cv{display:inline-block;width:16px;margin:0 4px 0 -6px;vertical-align:-3px;color:var(--faint);transition:transform .26s cubic-bezier(.2,.7,.2,1),color .15s}
+.tk.rw.open .nm i.cv{transform:rotate(90deg)}
+.tk.rw.can{transition:background-color .2s}
+.tkw{overflow:hidden}
+.tk.hd span:first-child{padding-left:14px}
+.tk.rw.open,.tk.rw.open:hover{--bgc:var(--card);background:var(--card);border-radius:var(--r-m) var(--r-m) 0 0}
+.tk.rw.open .nm{color:var(--ink)}
+.tk.rw.open .nm i.cv,.tk.rw.can:hover .nm i.cv{color:var(--mute)}
+/* the open track: a card under its row (chart rows share one x scale; .xz columns take the hover) */
+.tkx{--bgc:var(--card);background:var(--card);border-radius:0 0 var(--r-l) var(--r-l);padding:2px 12px 12px;margin-bottom:10px}
+.xc{display:grid;grid-template-columns:44px 1fr 44px;grid-template-areas:"y s e" ". x ." "tk t ." "hk h .";margin:6px 0 4px}
+.xc>.xy:first-child{grid-area:y}.xs{grid-area:s}.xb{grid-area:e}.xx{grid-area:x}.xk1{grid-area:tk}.xt{grid-area:t}.xk2{grid-area:hk}.xh{grid-area:h}
+.xs,.xx,.xt,.xh{position:relative;z-index:1;pointer-events:none}
+.xs{height:150px}
+.xs svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.xs .ln{fill:none;stroke:var(--mute);stroke-width:2px;stroke-linejoin:round;stroke-linecap:round}
+.xs .gl{stroke:var(--line);stroke-width:1px}
+.xs .om{width:24px;height:24px;margin:-12px 0 0 -12px}
+.xs .om i{width:10px;height:10px}
+.xs .om.struggle i{width:9px;height:9px}
+.xe{position:absolute;left:100%;margin-left:10px;transform:translateY(-50%);font-size:12.5px;font-weight:600;color:var(--c)}
+.xy{position:relative}
+.xy span{position:absolute;right:14px;transform:translateY(-50%);font-size:11px;line-height:1;color:var(--faint);font-variant-numeric:tabular-nums}
+.xk{display:flex;align-items:center;justify-content:flex-end;padding-right:14px}
+.xk span{position:static;transform:none}
+.xx{height:40px}
+.xx span{position:absolute;top:9px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;line-height:1;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
+.xx b{font-size:12px;font-weight:500;color:var(--ink2)}
+.xt{height:60px;margin-top:4px;border-bottom:1px solid var(--line)}
+.xt i{position:absolute;bottom:0;transform:translateX(-50%);border-radius:4px 4px 0 0;background:var(--faint)}
+.xt i.over{background:var(--o-str)}
+.xt s{position:absolute;height:0;transform:translateX(-50%);border-top:1.5px dashed var(--ink2);opacity:.7}
+.xh{height:34px}
+.xh span{position:absolute;top:13px;transform:translateX(-50%);display:flex;gap:2px}
+.xh i{width:7px;height:4px;border-radius:2px;background:var(--line2)}
+.xh i.on{background:var(--ink2)}
+.xz{grid-column:2;grid-row:1/5;position:relative;z-index:0}
+.xz span{position:absolute;top:-6px;bottom:-4px;transform:translateX(-50%);border-radius:var(--r-s);cursor:pointer}
+.xz span:hover{background:#ffffff03}
+.xz span:hover::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid var(--line2)}
+.xl{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.xr{display:grid;grid-template-columns:40px 50px minmax(80px,220px) 26px 84px 70px 92px 62px 78px;align-items:center;gap:0 12px;height:30px;padding:0 10px;border-radius:var(--r-s);font-size:12.5px;color:var(--ink2);cursor:pointer;white-space:nowrap}
+.xr:hover{background:var(--hover)}
+.xr .d{font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.xr .id{font-variant-numeric:tabular-nums}
+.xr .tt{overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.xr .tr{font-size:12px;font-weight:600}
+.xr .rs{color:var(--mute)}.xr .rs.wa{color:var(--wa)}
+.xr .tm{text-align:right;font-variant-numeric:tabular-nums}
+.xr .tm s{text-decoration:none;color:var(--faint)}
+.xr .tm.over{color:var(--wa)}
+.xr .ht{color:var(--mute)}
+.xr .oc{display:inline-flex;align-items:center;gap:7px}
+.xr .oc .om{position:static;margin:0;width:10px;height:10px;cursor:inherit}
+.xr .mv{color:var(--mute);font-variant-numeric:tabular-nums}
+@container (max-width:760px){.xr{grid-template-columns:40px 46px minmax(60px,200px) 70px 60px}.xr .tr,.xr .rs,.xr .ht,.xr .mv{display:none}}
 .rb{display:flex;gap:2px;height:6px}
 .rb i{min-width:4px;border-radius:3px;background:var(--o)}
 .lgd{display:flex;flex-wrap:wrap;gap:8px 20px;padding:18px 12px 0;font-size:12px;color:var(--mute)}
@@ -412,7 +469,7 @@ select.in,.in.sm{width:170px}
 .cl .sk{margin:0;height:8px;flex:none}
 .reveal>*{animation:rise .7s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*55ms)}
 @keyframes rise{from{opacity:0;transform:translateY(8px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
-@media (prefers-reduced-motion:reduce){.sk,.prog::before,.lvbar i.fill,.reveal>*,.spin,.codicon-modifier-spin,.toast{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.tk .nm i.cv,.tk.rw.can{transition:none}.sk,.prog::before,.lvbar i.fill,.reveal>*,.spin,.codicon-modifier-spin,.toast{animation:none!important}}
 @media (max-width:760px){.side2{position:fixed;right:6px;top:6px;bottom:24px;z-index:50}.sol,.pbody{grid-template-columns:1fr}.notes,.pside{display:none}}
 </style>
 </head>
@@ -1325,11 +1382,16 @@ BUILD.skill = async T => {
     if (first && T.data) { T.shown = true; reveal($('.skt', T.el)); }
   };
   T.draw = () => drawSkill(T);
-  const ro = new ResizeObserver(() => T.data && fillCal(T));
+  const ro = new ResizeObserver(() => T.data && (fillCal(T), fillCharts(T)));
+  T.el.addEventListener('keydown', e => {
+    const b = e.target.closest?.('[data-act=sktrack]');
+    if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ACT.sktrack(b); }
+  });
   ro.observe(T.el); T.dispose.push(() => ro.disconnect());
   await T.load();
 };
 function drawSkill(T) {
+  if (T.anim) { cancelAnimationFrame(T.anim); T.anim = null; }
   const D = T.data, w = $('.skw', T.el);
   if (!D) { w.innerHTML = T.err ? `<p class="errl">${ci('error')}${esc(T.err)}</p>` : ''; return; }
   T.el.style.setProperty('--g', tc(D.global_tier));
@@ -1344,36 +1406,173 @@ function drawSkill(T) {
   const lo = Math.min(...lv) - .7, hi = Math.max(...lv) + .7, H = 36;
   const N = Math.max(8, ...tr.map(t => t.rounds)) + 1;
   const X = i => i / N * 100, Y = l => +((hi - l) / (hi - lo) * H).toFixed(2);
-  const grid = Array.from({length: Math.floor(hi) - Math.ceil(lo) + 1}, (_, i) => Math.ceil(lo) + i).map(l => `<path class="gl" d="M0 ${Y(l)}H100"/>`).join('');
+  const grid = Array.from({length: Math.floor(hi) - Math.ceil(lo) + 1}, (_, i) => Math.ceil(lo) + i).map(l => `<path class="gl" data-y="${Y(l)}"/>`).join('');
+  T.paths = [];
   const row = t => {
-    const off = !t.rounds;
+    const off = !t.rounds, open = !off && T.open === t.track;
     // an untouched track has no history; its start tier is in the tier column, so its dashed line sits mid-row
-    let d = `M0 ${off ? H / 2 : Y(t.start)}`, pts = '';
+    const pts = [[0, off ? H / 2 : Y(t.start)]];
+    let marks = '';
     t.history.forEach((h, i) => {
       const x = X(i + 1);
-      d += `H${x}V${Y(h.after)}`;
-      const move = h.after === h.before ? `${LVT(h.before)} 그대로` : `${LVT(h.before)} → ${LVT(h.after)}`;
-      const tip = `${h.id} ${h.title}\n${h.tier}  ${RL[h.result]}  ${h.min}분 / 목표 ${h.target_min}분\n${h.hint ? `힌트 ${h.hint}단계` : '힌트 없음'}${h.peeked ? ', 다른 풀이 봄' : ''}  →  ${OUT[h.outcome][0]}\n단계 ${move}  ·  ${h.at.slice(5, 10).replace('-', '/')}`;
-      pts += `<span class="om ${h.outcome}" style="left:${x}%;top:${Y(h.before)}px;--o:${OC[h.outcome]}" tabindex="0" data-act="openq" data-id="${h.id}" data-tip="${esc(tip)}"><i></i></span>`;
+      pts.push([x, Y(h.before), 1], [x, Y(h.after)]);  // 1: a marker sits on this corner, keep it sharp
+      marks += `<span class="om ${h.outcome}" style="left:${x}%;top:${Y(h.before)}px;--o:${OC[h.outcome]}" tabindex="0" data-act="openq" data-id="${h.id}" data-tip="${esc(roundTip(h))}"><i></i></span>`;
     });
-    d += off ? 'H100' : `H${X(t.rounds + .5)}`;
+    pts.push([off ? 100 : X(t.rounds + .5), pts[pts.length - 1][1]]);
+    T.paths.push({k: t.track, sel: `.tk[data-v="${t.track}"] .ch`, pts, r: 3});
     const up = t.need === 1 ? '다음에 쉬움이면 한 단계 올라가요' : `쉬움 2번 연속이면 한 단계 올라가요 (지금 ${t.streak}번)`;
-    const nmTip = `${t.name}\n${off ? '아직 안 풀었어요. 이 단계에서 시작해요' : `${t.rounds}문제 풀었어요\n${up}`}`;
+    const nmTip = `${t.name}\n${off ? '아직 안 풀었어요. 이 단계에서 시작해요' : `${t.rounds}문제 풀었어요\n${up}\n눌러서 자세히 보기`}`;
     const rb = off ? '' : `<div class="rb" data-tip="${esc(OUTS.map(o => `${OUT[o][0]} ${t.outcomes[o]}`).join('\n'))}">${OUTS.filter(o => t.outcomes[o]).map(o => `<i style="flex:${t.outcomes[o]};--o:${OC[o]}"></i>`).join('')}</div>`;
     const hint = off ? '–' : ((t.hints[1] + 2 * t.hints[2] + 3 * t.hints[3]) / t.rounds).toFixed(1);
     const hintTip = off ? '' : `힌트 없음 ${t.hints[0]}\n1단계 ${t.hints[1]}\n2단계 ${t.hints[2]}\n3단계 ${t.hints[3]}`;
     const time = t.avg_min == null ? '–' : `${t.avg_min}<s>/${t.target_min}분</s>`;
-    return `<div class="tk rw ${off ? 'off' : ''}" style="--c:${tc(t.tier)}">
-      <span class="nm" data-tip="${esc(nmTip)}">${esc(t.name)}</span><span class="tg">${t.tier}</span>
-      <div class="ch"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true">${off ? '' : grid}<path class="ln" d="${d}"/></svg>${pts}</div>
+    return `<div class="tk rw ${off ? 'off' : 'can'} ${open ? 'open' : ''}" style="--c:${tc(t.tier)}" data-v="${t.track}" ${off ? '' : `data-act="sktrack" tabindex="0" role="button" aria-expanded="${open}"`}>
+      <span class="nm" data-tip="${esc(nmTip)}">${off ? '<i class="cv"></i>' : ci('chevron-right', 'cv')}${esc(t.name)}</span><span class="tg">${t.tier}</span>
+      <div class="ch"><svg aria-hidden="true">${off ? '' : grid}<path class="ln"/></svg>${marks}</div>
       <span class="n">${t.rounds || '–'}</span>${rb || '<span class="n" style="text-align:left">–</span>'}
-      <span class="n c6" ${hintTip ? `data-tip="${hintTip}"` : ''}>${hint}</span><span class="n c7 ${t.avg_min > t.target_min ? 'over' : ''}">${time}</span></div>`;
+      <span class="n c6" ${hintTip ? `data-tip="${hintTip}"` : ''}>${hint}</span><span class="n c7 ${t.avg_min > t.target_min ? 'over' : ''}">${time}</span></div>
+      ${open ? trackDetail(T, t) : ''}`;
   };
   w.innerHTML = hero + `<div class="skt">
     <div class="tk hd"><span>유형</span><span>단계</span><span data-tip="한 칸이 한 문제예요.\n점은 풀 때의 단계, 선은 결과로 바뀐 단계예요.">변화</span><span class="n">풀이</span><span>결과</span><span class="n c6" data-tip="문제당 평균 힌트 단계 (0~3)">힌트</span><span class="n c7" data-tip="맞힌 문제의 평균 시간 / 목표 시간">시간</span></div>
     ${tr.map(row).join('')}</div>
     <div class="lgd">${OUTS.map(o => `<span data-tip="${OUT[o][1]}">${mark(o)}${OUT[o][0]}</span>`).join('')}</div>`;
-  fillCal(T);
+  fillCal(T); fillCharts(T);
+}
+function roundTip(h) {
+  const move = h.after === h.before ? `${LVT(h.before)} 그대로` : `${LVT(h.before)} → ${LVT(h.after)}`;
+  return `${h.id} ${h.title}\n${h.tier}  ${RL[h.result]}  ${h.min}분 / 목표 ${h.target_min}분\n${h.hint ? `힌트 ${h.hint}단계` : '힌트 없음'}${h.peeked ? ', 다른 풀이 봄' : ''}  →  ${OUT[h.outcome][0]}\n단계 ${move}  ·  ${h.at.slice(5, 10).replace('-', '/')}`;
+}
+// the open track: its own level scale, problem and date under each round, time against target, hints, then every round
+function trackDetail(T, t) {
+  const hs = t.history, n = hs.length, PH = 150;
+  const lv = [t.start, ...hs.flatMap(h => [h.before, h.after])];
+  const top = Math.max(...lv) + 1, bot = Math.min(...lv) - 1, lo = bot - .4, hi = top + .4;
+  const X = i => (i - .5) / n * 100, Y = l => +((hi - l) / (hi - lo) * PH).toFixed(2);
+  const levels = Array.from({length: top - bot + 1}, (_, i) => top - i);
+  const pts = [[0, Y(t.start)]];
+  hs.forEach((h, i) => pts.push([X(i + 1), Y(h.before), 1], [X(i + 1), Y(h.after)]));
+  pts.push([100, Y(t.level)]);
+  T.paths.push({k: 'x', sel: '.tkx .xp', pts, r: 7});
+  const grid = levels.map(l => `<path class="gl" data-y="${Y(l)}"/>`).join('');
+  const marks = hs.map((h, i) => `<span class="om ${h.outcome}" style="left:${X(i + 1)}%;top:${Y(h.before)}px;--o:${OC[h.outcome]}"><i></i></span>`).join('');
+  // one label per round while they fit, else every k-th (the last one always)
+  const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor((T.el.clientWidth - 240) / 52))));
+  const xl = hs.map((h, i) => (i % every && i !== n - 1) ? '' : `<span style="left:${X(i + 1)}%"><b>${h.id}</b>${h.at.slice(5, 10).replace('-', '/')}</span>`).join('');
+  const tmax = Math.max(...hs.flatMap(h => [h.min, h.target_min])) * 1.12, TH = 60, bw = `min(12px, ${45 / n}%)`;
+  const bars = hs.map((h, i) => `<i class="${h.min > h.target_min ? 'over' : ''}" style="left:${X(i + 1)}%;width:${bw};height:${Math.max(2, h.min / tmax * TH)}px"></i>
+    <s style="left:${X(i + 1)}%;width:min(26px, ${70 / n}%);bottom:${h.target_min / tmax * TH}px"></s>`).join('');
+  const pips = hs.map((h, i) => `<span style="left:${X(i + 1)}%">${[1, 2, 3].map(k => `<i class="${h.hint >= k ? 'on' : ''}"></i>`).join('')}</span>`).join('');
+  const zones = hs.map((h, i) => `<span style="left:${X(i + 1)}%;width:${100 / n}%" data-act="openq" data-id="${h.id}" data-tip="${esc(roundTip(h))}"></span>`).join('');
+  const rows = [...hs].reverse().map(h => `<div class="xr" data-act="openq" data-id="${h.id}">
+      <span class="d">${h.at.slice(5, 10).replace('-', '/')}</span><span class="id">${h.id}</span><span class="tt">${esc(h.title)}</span>
+      <span class="tr" style="color:${tc(h.tier)}">${h.tier}</span><span class="rs ${h.result === 'AC' ? 'ac' : 'wa'}">${RL[h.result]}</span>
+      <span class="tm ${h.min > h.target_min ? 'over' : ''}">${h.min}<s>/${h.target_min}분</s></span>
+      <span class="ht">${h.hint ? `힌트 ${h.hint}` : '힌트 없음'}${h.peeked ? ' · 봄' : ''}</span>
+      <span class="oc">${mark(h.outcome)}${OUT[h.outcome][0]}</span>
+      <span class="mv">${h.after === h.before ? LVT(h.before) : `${LVT(h.before)} → ${LVT(h.after)}`}</span></div>`).join('');
+  return `<div class="tkw"><div class="tkx" style="--c:${tc(t.tier)}">
+    <div class="xc">
+      <div class="xy">${levels.map(l => `<span style="top:${Y(l)}px">${LVT(l)}</span>`).join('')}</div>
+      <div class="xs"><svg class="xp" aria-hidden="true">${grid}<path class="ln"/></svg>${marks}
+        <span class="xe" style="top:${Y(t.level)}px">${t.tier}</span></div>
+      <div class="xb"></div><div class="xx">${xl}</div>
+      <div class="xy xk xk1"><span>시간</span></div><div class="xt" data-tip="걸린 시간과 목표 시간(점선)">${bars}</div>
+      <div class="xy xk xk2"><span>힌트</span></div><div class="xh">${pips}</div>
+      <div class="xz">${zones}</div>
+    </div>
+    <div class="xl">${rows}</div></div></div>`;
+}
+// open/close a track's detail in place, without a full redraw. Heights and the scroll position move in one
+// animation: the clicked row stays where it is on screen, or glides to where the result fits (a row scrolled
+// past comes back into view; an opened card shows its bottom without pushing the row off the top). Because the
+// scroll goes straight from where it is to a position valid at the end, the browser never has to clamp it.
+// Clicking again mid-way starts from the current heights.
+function toggleTrack(T, k) {
+  if (!T?.data) return;
+  const sc = T.el, ms = reduced() ? 0 : 280, rowOf = v => $(`.tk.rw[data-v="${v}"]`, sc);
+  if (T.anim) cancelAnimationFrame(T.anim);
+  const prev = T.open;
+  T.open = prev === k ? null : k;
+  const items = [];
+  for (const w of $$('.tkw', sc)) {  // the old open card, and any still closing from a click before
+    const row = w.previousElementSibling;
+    if (row.dataset.v === T.open) continue;
+    row.setAttribute('aria-expanded', 'false');
+    items.push({row, w, from: w.offsetHeight, to: 0});
+  }
+  const anchor = rowOf(k);
+  if (T.open) {
+    let w = anchor.nextElementSibling;
+    if (!w?.classList.contains('tkw')) {
+      T.paths = (T.paths || []).filter(p => p.k !== 'x');
+      anchor.insertAdjacentHTML('afterend', trackDetail(T, T.data.tracks.find(t => t.track === k)));
+      w = anchor.nextElementSibling;
+      w.style.height = '0px'; w.style.opacity = 0;
+    }
+    anchor.classList.add('open'); anchor.setAttribute('aria-expanded', 'true');
+    fillCharts(T);
+    items.push({row: anchor, w, from: w.offsetHeight, to: w.scrollHeight, open: true});
+  }
+  for (const it of items) it.full = it.open ? it.to : Math.max(1, it.w.scrollHeight);
+  // where the clicked row ends up
+  const s0 = sc.scrollTop, rowY = anchor.getBoundingClientRect().top - sc.getBoundingClientRect().top;
+  const above = items.filter(it => it.w.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING).reduce((a, it) => a + it.to - it.from, 0);
+  const rowAt = s0 + rowY + above, keep = rowAt - rowY, pad = 12;
+  const maxEnd = Math.max(0, sc.scrollHeight + items.reduce((a, it) => a + it.to - it.from, 0) - sc.clientHeight);
+  let want = keep;
+  if (T.open) want = Math.min(Math.max(keep, rowAt + anchor.offsetHeight + items.find(it => it.open).to + pad - sc.clientHeight), rowAt - pad);
+  else if (rowY < 0) want = rowAt - pad;
+  want = Math.max(0, Math.min(maxEnd, want));
+  const done = () => {
+    T.anim = null;
+    for (const it of items) {
+      if (it.open) { it.w.style.height = ''; it.w.style.opacity = ''; continue; }
+      it.w.remove();
+      if (T.open !== it.row.dataset.v) it.row.classList.remove('open');
+    }
+    sc.scrollTop = want;
+  };
+  if (!ms) return done();
+  const t0 = performance.now(), ease = x => 1 - Math.pow(1 - x, 3);
+  const step = now => {
+    const x = Math.min(1, (now - t0) / ms), e = ease(x);
+    for (const it of items) {
+      const h = it.from + (it.to - it.from) * e;
+      it.w.style.height = h + 'px';
+      it.w.style.opacity = Math.min(1, h / it.full);
+    }
+    sc.scrollTop = s0 + (want - s0) * e;
+    if (x < 1) T.anim = requestAnimationFrame(step); else done();
+  };
+  T.anim = requestAnimationFrame(step);
+}
+// step lines in real pixels so their corners can be rounded evenly; x is kept in % of the width
+function fillCharts(T) {
+  for (const P of T.paths || []) {
+    for (const box of $$(P.sel, T.el)) {
+      const svg = box.tagName === 'svg' ? box : $('svg', box), W = svg.clientWidth, Hh = svg.clientHeight;
+      if (!W) continue;
+      svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`);
+      $$('.gl', svg).forEach(g => g.setAttribute('d', `M0 ${g.dataset.y}H${W}`));
+      $('.ln', svg).setAttribute('d', roundStep(P.pts.map(([x, y, m]) => [x / 100 * W, y, m]), P.r));
+    }
+  }
+}
+function roundStep(pts, r) {
+  const q = pts.filter((p, i) => !i || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1])
+    .filter((p, i, a) => !i || i === a.length - 1 || !((a[i - 1][0] === p[0] && p[0] === a[i + 1][0]) || (a[i - 1][1] === p[1] && p[1] === a[i + 1][1])));
+  let d = `M${q[0][0].toFixed(1)} ${q[0][1]}`;
+  for (let i = 1; i < q.length - 1; i++) {
+    const [px, py] = q[i - 1], [x, y] = q[i], [nx, ny] = q[i + 1];
+    // a corner under a marker stays sharp, or the rounded line would pass beside the marker
+    const l1 = Math.hypot(x - px, y - py), l2 = Math.hypot(nx - x, ny - y), k = q[i][2] ? 0 : Math.min(r, l1 / 2, l2 / 2);
+    if (!k) { d += `L${x.toFixed(1)} ${y}`; continue; }
+    const ax = x - (x - px) / l1 * k, ay = y - (y - py) / l1 * k, bx = x + (nx - x) / l2 * k, by = y + (ny - y) / l2 * k;
+    d += `L${ax.toFixed(1)} ${ay.toFixed(1)}Q${x.toFixed(1)} ${y} ${bx.toFixed(1)} ${by.toFixed(1)}`;
+  }
+  const e = q[q.length - 1];
+  return q.length > 1 ? d + `L${e[0].toFixed(1)} ${e[1]}` : d;
 }
 // as many weeks as fit (up to a year), cells 10-13px; the tier grows to the calendar's height beside it
 function fillCal(T) {
@@ -1573,6 +1772,7 @@ const ACT = {
   toggle: b => { const v = b.dataset.v; if (v === 'side') UI.sideOpen = !UI.sideOpen; else if (v === 'panel') UI.panel = !UI.panel; else UI.s2 = UI.s2 ? null : 'open'; render(); },
   sec: b => { UI.secClosed[b.dataset.v] = !UI.secClosed[b.dataset.v]; renderSide(); saveUI(); },
   openq: b => openProblem(+b.dataset.id, {preview: b.tagName !== 'BUTTON'}),  // a row click previews, ▶ keeps
+  sktrack: b => toggleTrack(TB.skill, b.dataset.v),
   open: b => openTab(b.dataset.k, {preview: b.dataset.k.startsWith('att:')}),
   opencode: b => openTab(`code:${b.dataset.id}`),
   tab: b => { UI.active = b.dataset.k; ensureTab(UI.active).then(() => { render(); TB[UI.active]?.focus?.(); }); },
