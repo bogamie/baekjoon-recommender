@@ -319,7 +319,7 @@ def parse_next(text):
         return text, []
     body = text[: text.rfind("```json")].rstrip()
     nxt = []
-    for item in (data.get("next") or [])[:5]:
+    for kind, item in [("next", x) for x in (data.get("next") or [])[:5]] + [("review", x) for x in (data.get("review") or [])[:1]]:
         if not isinstance(item, dict):
             continue
         try:
@@ -330,7 +330,7 @@ def parse_next(text):
                     "tags": [str(t).strip().lower().lstrip("#") for t in (item.get("tags") or []) if str(t).strip()],
                     "tier_min": str(item.get("tier_min") or "").lower(), "tier_max": str(item.get("tier_max") or "").lower(),
                     "tier": str(item.get("tier") or ""), "topic": str(item.get("topic") or ""),
-                    "reason": str(item.get("reason") or "")})
+                    "reason": str(item.get("reason") or ""), "kind": kind})
     return body, nxt
 
 
@@ -345,12 +345,13 @@ def titles_match(a, b):
 
 def search_rec(it, names, exclude, handle):
     """AI가 준 조건(태그·티어)으로 solved.ac에서 안 푼 문제 중 가장 많이 풀린 것을 고른다."""
-    tags = [t for t in it["tags"] if not names or t in names][:3]
+    tags = [t for t in it["tags"] if not t.startswith("-") and (not names or t in names)][:3]
     if not tags:
         return None, "추천 조건의 태그를 solved.ac에서 찾지 못했어요"
+    tags += [t for t in it["tags"] if t.startswith("-") and (not names or t[1:] in names)]
     lo = it["tier_min"] if TIER_RE.match(it["tier_min"]) else "s3"
     hi = it["tier_max"] if TIER_RE.match(it["tier_max"]) else "g4"
-    q = " ".join("#" + t for t in tags) + f" *{lo}..{hi} %ko" + (f" -s@{handle}" if handle else "")
+    q = " ".join("-#" + t[1:] if t.startswith("-") else "#" + t for t in tags) + f" *{lo}..{hi} %ko" + (f" -s@{handle}" if handle else "")
     r = solvedac.get(DATA, "/api/v4/problems", {"q": q, "sort": "solved", "direction": "desc"})
     for p in r.get("problems", []):
         pid = int(p["problemId"])
@@ -489,6 +490,9 @@ UP_STREAK = 2                          # easy solves in a row needed to move up,
 PENDING_REC_CAP = 2                    # no new recommendation while this many are still unsolved
 REC_WAIT = {"up": 2, "same": 2, "down": 0}   # other problems to finish before a recommendation comes up
 RETRY_MAX_STAGE = 3                    # 1 = a similar problem, 2.. = the original again
+BALANCE_WINDOW, BALANCE_CAP = 6, 2     # next problem: a track already in 2 of the last 6 solved problems waits
+SUBTYPE_TAGS = {"bfs_dfs": ("grid_graph", "flood_fill"), "backtrack": ("grid_graph",)}   # a review avoids these when the original lacks them
+REVIEW_RANGE = (-1, 1)                 # levels around the original allowed for a review problem the coach picks
 PICK_RANGE = {"up": (0, 1), "same": (-1, 1), "down": (-1, 0)}   # allowed levels around the new level
 REC_GROUP, RETRY_GROUP = "맞춤 추천", "다시 풀기"
 GROUP_NOTES.update({
@@ -713,12 +717,22 @@ def find_problem(track, level, like=None):
     tags = TRACK[track]["tags"]
     sets = []
     if like:
+        # closest first: the original's own tags (track tags first) without the subtypes it doesn't have,
+        # then one track tag with that same filter, then the bare track tag
         keys = tag_keys(catalog().get(str(int(like)), {}).get("tags"))
         mine = [t for t in tags if t in keys]
         if mine:
-            sets.append(mine[:1] + (["grid_graph"] if "grid_graph" in keys and track in ("bfs_dfs", "sim") else []))
+            sub = SUBTYPE_TAGS.get(track, ())
+            has = [t for t in sub if t in keys]
+            lacks = ["-" + t for t in sub if t not in keys]
+            extra = [t for t in REC_TAGS if t in keys and t not in mine and t not in sub]
+            sets.append((mine[:1] + has + mine[1:] + extra)[:3] + lacks)
+            sets.append(mine[:1] + has[:1] + lacks)
+            if "grid_graph" in keys and track == "sim":
+                sets.append(mine[:1] + ["grid_graph"])
     if [tags[0]] not in sets:
         sets.append([tags[0]])
+    sets = [x for i, x in enumerate(sets) if x not in sets[:i]]
     with LOCK:
         planned = {q["id"] for q in plan()["queue"]}
         done = {r["id"] for r in all_records() if r.get("attempts") or r.get("status") == "skipped"}
@@ -762,8 +776,84 @@ def schedule_original(pid, at_iso, stage, why):
     return due
 
 
+def review_resolved(orig, evs, cat):
+    """The round that made the review of `orig` unnecessary, or None: after the original's last hard stop
+    (give-up, hint 3, peeking), an easy solve of another problem in the same track at most one level below it,
+    with no new hard stop in that track since."""
+    info = cat.get(str(orig), {})
+    track = problem_track(orig, info)
+    mine = [e for e in evs if e["id"] == orig]
+    if not track or not mine:
+        return None
+    since = ([e for e in mine if needs_retry(e)] or mine)[-1]["at"]
+    lv = info.get("level") or tier_to_level(info.get("tier"))
+    rel = [e for e in evs if e["id"] != orig and e["track"] == track and e["at"] > since and e["plevel"] >= lv - 1]
+    easy = [e for e in rel if e["outcome"] == "easy"]
+    if not easy or any(needs_retry(e) for e in rel if e["at"] > easy[-1]["at"]):
+        return None
+    tags = set(info.get("tags") or [])   # name the most similar of those solves
+    return max(reversed(easy), key=lambda e: len(tags & set(cat.get(str(e["id"]), {}).get("tags") or [])))
+
+
+def cancel_resolved_reviews():
+    """Drop reviews the student no longer needs (review_resolved): an untouched similar problem (stage 1) leaves
+    the plan, an original waiting to come back (stage 2+) stays done. The reason goes under the original's feedback."""
+    pl = plan()
+    if not any(q.get("retry_stage") for q in pl["queue"]):
+        return
+    evs, cat, sessions = ladder_events(), catalog(), all_sessions()
+    with LOCK:
+        pl = plan()
+        cancelled = []
+        for q in list(pl["queue"]):
+            stage = q.get("retry_stage")
+            if not stage or str(q["id"]) in sessions:
+                continue
+            r = record(q["id"])
+            if stage == 1:
+                if r and (r.get("attempts") or r.get("status", "todo") != "todo"):
+                    continue
+                orig = q.get("retry_of")
+            else:
+                reopened = r and r.get("status") == "todo" and r["attempts"] and r["attempts"][-1]["result"] in FINAL_RESULTS
+                if not (q.get("retry_after") or reopened):
+                    continue
+                orig = q["id"]
+            e = orig and review_resolved(orig, evs, cat)
+            if not e:
+                continue
+            if stage == 1:
+                pl["queue"].remove(q)
+            else:
+                for k in ("retry_after", "retry_stage"):
+                    q.pop(k, None)
+                q["reason"] = ""
+                if reopened:
+                    r["status"] = "done"
+                    write_json(rec_dir(q["id"]) / "meta.json", r)
+            cancelled.append((orig, q, e))
+        if not cancelled:
+            return
+        write_json(DATA / "plan.json", pl)
+        for orig, q, e in cancelled:
+            r = record(orig)
+            if not r:
+                continue
+            title = cat.get(str(e["id"]), {}).get("title", "")
+            r["review_cancelled"] = {"at": now_iso(), "by": e["id"], "review": q["id"] if q["id"] != orig else None}
+            write_json(rec_dir(orig) / "meta.json", r)
+            fb = rec_dir(orig) / "feedback.md"
+            if fb.exists() and r.get("feedback_status") != "running":
+                what = f"비슷한 문제 {q['id']}번으로 하려던 복습" if q["id"] != orig else "이 문제를 다시 푸는 복습"
+                with fb.open("a", encoding="utf-8") as f:
+                    who = obj(f"{e['id']} {title}".strip())
+                    f.write(f"\n\n> 복습 취소 ({md(now_iso()[:10])}): 그 뒤 {who} 힌트 없이 목표 시간 안에 풀어서, {what}은 하지 않아요.")
+
+
 def apply_due_retries():
-    """A retry whose day has come becomes solvable: a done original starts a new round (like /api/retry)."""
+    """A retry whose day has come becomes solvable: a done original starts a new round (like /api/retry).
+    Reviews made unnecessary by later solves are dropped first."""
+    cancel_resolved_reviews()
     today = datetime.now().strftime("%Y-%m-%d")
     with LOCK:
         pl = plan()
@@ -866,15 +956,47 @@ def verify_pick(it, step, names):
     return {**it, **info, "id": pid, "source": "ai", "track": step["track"], "topic": step["track_name"]}, None
 
 
+def taken_ids():
+    """Problems a new pick may not be: planned, tried or skipped here, or solved before on BOJ."""
+    with LOCK:
+        planned = {q["id"] for q in plan()["queue"]}
+        tried = {r["id"] for r in all_records() if r.get("attempts") or r.get("status") == "skipped"}
+    return planned | tried | solved_before_set()
+
+
+def pick_review(pid, step, rv, items):
+    """The similar problem for a review: the coach's pick if it checks out (same track, within REVIEW_RANGE of
+    the original's level, new), else a search with the coach's tags, else find_problem. Returns (item, notes)."""
+    names = solvedac.tag_names(DATA)
+    lo, hi = (clamp_level(rv["level"] + d) for d in REVIEW_RANGE)
+    it, notes = (items[0] if items else None), []
+    if it and it["id"]:
+        try:
+            chosen, why = verify_pick(it, {"range": [lo, hi], "track": step["track"], "track_name": step["track_name"]}, names)
+        except solvedac.SolvedAcError as e:
+            chosen, why = None, f"코치가 고른 {it['id']}번을 확인하지 못했어요 ({e})."
+        if chosen:
+            return chosen, notes
+        notes.append(f"복습 문제: {why}")
+    if it and set(it["tags"]) & set(TRACK[step["track"]]["tags"]):
+        q = {"tags": [t for t in it["tags"] if t in REC_TAGS][:3], "tier_min": level_tier(lo).lower(),
+             "tier_max": level_tier(hi).lower(), "topic": step["track_name"], "reason": ""}
+        found, _ = search_rec(q, names, taken_ids(), settings()["handle"])
+        if found:
+            return {**found, "track": step["track"]}, notes
+    return find_problem(step["track"], rv["level"], like=pid), notes
+
+
 def pick_next(pid, items):
     """After the feedback: queue the coach's pick (checked) or a search result, the review problem, and refill
     an empty plan."""
     pid = int(pid)
     step = dict(record(pid).get("next_step") or {})
     keys = solvedac.load_creds(DATA) is not None
+    nexts = [x for x in items if x.get("kind", "next") == "next"]
     if step.get("pick") == "pending":
         chosen, notes = None, []
-        it = items[0] if items else None
+        it = nexts[0] if nexts else None
         if not keys:
             notes.append("solved.ac 키가 없어서 새 문제를 찾지 못했어요.")
         else:
@@ -886,9 +1008,7 @@ def pick_next(pid, items):
             if not chosen and it and set(it["tags"]) & set(TRACK[step["track"]]["tags"]):
                 q = {"tags": [t for t in it["tags"] if t in REC_TAGS][:3], "tier_min": level_tier(lo).lower(),
                      "tier_max": level_tier(hi).lower(), "topic": step["track_name"], "reason": ""}
-                with LOCK:
-                    excl = {x["id"] for x in plan()["queue"]} | {x["id"] for x in all_records() if x.get("attempts")}
-                found, why = search_rec(q, names, excl | solved_before_set(), settings()["handle"])
+                found, why = search_rec(q, names, taken_ids(), settings()["handle"])
                 if found:
                     chosen = {**found, "track": step["track"]}
                 elif why:
@@ -908,14 +1028,18 @@ def pick_next(pid, items):
         step["pick"] = "done"
     rv = step.get("review")
     if rv and rv.get("status") == "pending":
-        item = find_problem(step["track"], rv["level"], like=pid) if keys else None
+        item, rnotes = pick_review(pid, step, rv, [x for x in items if x.get("kind") == "review"]) if keys else (None, [])
+        step["notes"] = step.get("notes", []) + rnotes
         if item:
             info = problem_info(pid)
             add_to_plan([{**item, "reason": "", "why": ""}], group=RETRY_GROUP, by="ladder", front=True)
             put_retry({"id": item["id"], "retry_after": rv["due"], "retry_of": pid, "retry_stage": 1,
                        "reason": f"복습 문제예요. {md(rv['due'])}부터 풀어요.",
-                       "why": f"{pid}번 {info['title']}에서 막힌 것과 같은 유형, 같은 난이도의 새 문제예요. 이걸 풀고 나면 원래 문제를 다시 풀어요."})
-            rv.update({"status": "done", "id": item["id"], "title": item["title"], "tier": item["tier"]})
+                       "why": f"{pid}번 {info['title']}에서 막힌 것과 같은 유형, 비슷한 난이도의 새 문제예요. "
+                              + (f"{item['reason'].rstrip('.')}. " if item.get("reason") else "")
+                              + "이걸 풀고 나면 원래 문제를 다시 풀어요."})
+            rv.update({"status": "done", "id": item["id"], "title": item["title"], "tier": item["tier"],
+                       "by": "coach" if item.get("source") == "ai" else "search"})
         else:
             rv["status"] = "error"
             step["notes"] = step.get("notes", []) + ["복습용 비슷한 문제를 찾지 못했어요."]
@@ -947,7 +1071,9 @@ def refill_plan():
 def next_pick(queue, groups, active, events):
     """The problem to solve next: the running one, else the first todo by group order (optional groups last)
     that keeps topics interleaved: not the track just solved, unless that track is new or was just given up
-    (a block of at most two), and not a recommendation still waiting for other problems to be solved first."""
+    (a block of at most two), not a track already in BALANCE_CAP of the last BALANCE_WINDOW problems (so reviews
+    and recommendations of the usual tracks can't starve the rest of the plan), and not a recommendation still
+    waiting for other problems to be solved first. If the balance rule leaves nothing, it is dropped."""
     if active:
         return active["id"]
     doing = next((x for x in queue if x["status"] == "doing"), None)
@@ -965,13 +1091,49 @@ def next_pick(queue, groups, active, events):
     first_use = last and sum(1 for e in events if e["track"] == last["track"]) == 1
     block_ok = last and (not prev or prev["track"] != last["track"]) and (last["outcome"] == "fail" or first_use)
 
-    def ok(x):
+    recent = recent_tracks(events)
+
+    def ok(x, balance=True):
         if x.get("wait") and sum(1 for e in events if e["at"] > x.get("added_at", "")) < x["wait"]:
             return False
         t = problem_track(x["id"], cat.get(str(x["id"]), {}))
-        return not last or t != last["track"] or block_ok
+        if last and t == last["track"]:
+            return block_ok
+        return not balance or not t or recent.count(t) < BALANCE_CAP
 
-    return next((x for x in cands if ok(x)), cands[0])["id"]
+    pick = next((x for x in cands if ok(x)), None) or next((x for x in cands if ok(x, False)), cands[0])
+    return pick["id"]
+
+
+def upcoming(queue, groups, active, events, limit=80):
+    """The predicted order of the plan, for the sidebar: next_pick again and again, as if each pick were solved
+    now with an 'ok' round (no level change, no new recommendation). Problems waiting for a date are left out."""
+    q, evs, cat, order = [dict(x) for x in queue], list(events), catalog(), []
+    t = datetime.now()
+    for k in range(limit):
+        pid = next_pick(q, groups, active, evs)
+        if pid is None or pid in order:
+            break
+        order.append(pid)
+        active = None
+        x = next((y for y in q if y["id"] == pid), None)
+        if x:
+            x["status"] = "done"
+        evs.append({"id": pid, "track": problem_track(pid, cat.get(str(pid), {})), "outcome": "ok",
+                    "at": (t + timedelta(seconds=k + 1)).isoformat(timespec="seconds")})
+    return order
+
+
+def recent_tracks(events):
+    """Tracks of the last BALANCE_WINDOW different problems solved (a re-solve of the same problem counts once)."""
+    seen, out = set(), []
+    for e in reversed(events):
+        if e["id"] not in seen:
+            seen.add(e["id"])
+            out.append(e["track"])
+            if len(out) == BALANCE_WINDOW:
+                break
+    return out
 
 
 def step_text(r):
@@ -1001,24 +1163,40 @@ def step_text(r):
 
 
 def pick_instruction(r):
-    """When the ladder wants a new problem, the coach picks it (checked by pick_next)."""
+    """When the ladder wants a new problem and/or a review problem, the coach picks them (checked by pick_next)."""
     s = r.get("next_step") or {}
-    if s.get("pick") != "pending":
+    rv = s.get("review") or {}
+    want_next, want_rv = s.get("pick") == "pending", rv.get("status") == "pending"
+    if not (want_next or want_rv):
         return "JSON 블록은 붙이지 마라."
-    lo, hi = (level_tier(x) for x in s["range"])
-    rng = lo if lo == hi else f"{lo}~{hi}"
-    tags = " ".join(f"{k}({TRACK[s['track']]['name']})" if i == 0 else k for i, k in enumerate(TRACK[s["track"]]["tags"]))
-    return f"""[다음 문제 고르기]
+    track = TRACK[s["track"]]
+    tags = " ".join(f"{k}({track['name']})" if i == 0 else k for i, k in enumerate(track["tags"]))
+    parts, keys = [], []
+    if want_next:
+        lo, hi = (level_tier(x) for x in s["range"])
+        parts.append(f"""[다음 문제 고르기]
 위 결정에 따라 다음에 풀 백준 문제 1개를 네가 골라라. 이번 풀이에서 막힌 지점(실패 원인, 힌트를 받은 부분, 시간을 쓴 곳)을 다시 연습할 수 있는 문제여야 한다. '## 다음 단계'에서 이 문제를 언급해도 된다.
-- 난이도: {rng} (solved.ac 기준). 유형: {s['track_name']}. 이 유형 태그가 하나 이상 붙은 문제: {tags}
+- 난이도: {lo if lo == hi else f"{lo}~{hi}"} (solved.ac 기준). 유형: {s['track_name']}. 이 유형 태그가 하나 이상 붙은 문제: {tags}
+- JSON의 "next"에 넣어라.""")
+        keys.append(f'"next": [{{"id": null, "title": null, "tags": ["{track["tags"][0]}"], "reason": "이유 한 줄"}}]')
+    if want_rv:
+        lo, hi = (level_tier(clamp_level(rv["level"] + d)) for d in REVIEW_RANGE)
+        parts.append(f"""[복습 문제 고르기]
+이 문제에서 크게 막혀서 {md(rv['due'])}에 복습한다. 복습은 이 문제와 **같은 세부 유형, 같은 핵심 기법**을 쓰는 다른 백준 문제 1개로 먼저 하고, 그 뒤에 이 문제를 다시 푼다. 그 복습 문제를 네가 골라라.
+- 큰 유형 이름만 같은 문제는 안 된다. 예: 1차원 상태 BFS(숨바꼭질)의 복습으로 격자 연결 요소 세기는 틀리다. 격자 최단거리 BFS면 격자 최단거리 BFS, 조합 백트래킹이면 조합 백트래킹.{" 다음 문제와는 다른 문제여야 한다." if want_next else ""}
+- 난이도: {lo}~{hi} (solved.ac 기준). 이 유형 태그가 하나 이상 붙은 문제: {tags}
+- JSON의 "review"에 넣어라.""")
+        keys.append(f'"review": [{{"id": null, "title": null, "tags": ["{track["tags"][0]}"], "reason": "어떤 세부 유형인지 한 줄"}}]')
+    common = f"""공통 규칙:
 - 이미 푼 문제, 계획에 있는 문제는 안 된다 (위 기록과 계획, 이미 맞힌 문제 목록 참고).
 - id, title: 번호와 정확한 제목을 확실히 알 때만. 애매하면 둘 다 null로 두고 tags만 적어라. 서버가 solved.ac에서 제목, 난이도, 유형을 확인하고, 안 맞으면 tags와 난이도로 다시 찾는다.
-- tags: 위 유형 태그 1개 + 필요하면 보조 태그 1~2개 (태그 키: {tag_key_help()}).
+- tags: 위 유형 태그 1개 + 세부 유형을 좁히는 보조 태그 1~2개 (태그 키: {tag_key_help()}).
 - reason: 이번 풀이의 어떤 점과 이어지는지 한 줄. 학생은 문제를 다 푼 뒤에 이걸 본다.
 마지막에 반드시 이 JSON 코드블록을 붙여라:
 ```json
-{{"next": [{{"id": null, "title": null, "tags": ["{TRACK[s['track']]['tags'][0]}"], "reason": "이유 한 줄"}}]}}
+{{{", ".join(keys)}}}
 ```"""
+    return "\n\n".join(parts + [common])
 
 
 def step_note(r):
@@ -1033,7 +1211,8 @@ def step_note(r):
         lines.append(f"> 계획에 넣음: {a['id']} {a['title']} {a['tier']} ({how}{when})")
     rv = s.get("review") or {}
     if rv.get("status") == "done":
-        lines.append(f"> 복습: {md(rv['due'])}에 비슷한 문제 {rv['id']} {rv['title']}을 먼저 풀고, 그다음 이 문제를 다시 풀어요.")
+        prob = obj(str(rv["id"]) + " " + rv["title"])
+        lines.append(f"> 복습: {md(rv['due'])}에 비슷한 문제 {prob} 먼저 풀고, 그다음 이 문제를 다시 풀어요.")
     if s.get("retry_after"):
         lines.append(f"> 이 문제는 {md(s['retry_after'])}부터 다시 풀기에 올라와요.")
     if s.get("retry_of"):
@@ -1252,6 +1431,7 @@ def overall_job():
     try:
         text = call_claude(build_overall_prompt())
         body, nxt = parse_next(text)
+        nxt = [x for x in nxt if x["kind"] == "next"]
         st, _ = compute_ladder(ladder_events())
         recs, notes = resolve_recs([clamp_rec(x, st) for x in nxt]) if nxt else ([], [])
         # the coach's reason names the technique, so it waits in `why` until the verdict
@@ -1879,6 +2059,7 @@ def state_view():
     st, g = compute_ladder(evs)
     return {"settings": settings(), "groups": pl["groups"], "queue": queue, "active": active,
             "next": next_pick(queue, pl["groups"], active, evs), "ladder": ladder_view(st, g),
+            "upcoming": upcoming(queue, pl["groups"], active, evs),
             "global_tier": level_tier(g),
             "stats": compute_stats(), "langs": LANGS, "results": RESULTS, "sync": sync_view(),
             "overall": {**ov, "md": ov_md.read_text(encoding="utf-8") if ov_md.exists() else ""}}

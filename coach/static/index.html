@@ -783,7 +783,10 @@ function renderSide() {
     const nx = ST.next ? qItem(ST.next) : null;
     const waiting = q.filter(x => x.status !== 'done' && x.status !== 'skipped' && x.retry_after).sort((a, b) => a.retry_after.localeCompare(b.retry_after));
     const optional = new Set(ST.groups.filter(g => g.optional).map(g => g.name));
-    const rest = q.filter(x => x !== nx && (x.status === 'todo' || x.status === 'doing') && !x.retry_after && !x.solved_before && !optional.has(x.group));
+    // in the order they are expected to come up (ST.upcoming); anything it doesn't cover keeps the plan's order
+    const pos = new Map((ST.upcoming || []).map((id, i) => [id, i]));
+    const rest = q.filter(x => x !== nx && (x.status === 'todo' || x.status === 'doing') && !x.retry_after && !x.solved_before && !optional.has(x.group))
+      .sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9));
     const boj = x => `<a class="ico hov tr" href="${esc(x.url)}" target="_blank" rel="noopener" data-act="boj" data-id="${x.id}" data-tip="백준에서 열기">${ci('link-external')}</a>`;
     const play = x => `<button class="ico go tr" data-act="openq" data-id="${x.id}" data-tip="${x.status === 'doing' ? '이어서 풀기' : '풀기'}">${ci('play')}</button>`;
     let nextHtml;
