@@ -312,7 +312,87 @@ def ai_view():
     return {k: {"label": v["label"], "found": _cli_cache["found"].get(k, False)} for k, v in AI_CLIS.items()}
 
 
-def call_ai(prompt, timeout=420):
+STREAMS = {}  # job key -> {text, at, cut}: answers being written right now, read by /api/stream (memory only)
+
+
+def claude_stream(exe, prompt, timeout, live):
+    """Run Claude Code with partial messages, keeping live["text"] at what it has written so far."""
+    cmd = [exe, "-p", "--tools", "", "--output-format", "stream-json", "--verbose", "--include-partial-messages"]
+    p = subprocess.Popen(cmd, cwd=str(DATA), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                         text=True, encoding="utf-8", errors="replace")
+    err, late = [], []
+
+    def feed():
+        try:
+            p.stdin.write(prompt)
+            p.stdin.close()
+        except OSError:
+            pass
+
+    def stop():
+        late.append(1)
+        p.kill()
+
+    threading.Thread(target=lambda: err.append(p.stderr.read()), daemon=True).start()
+    threading.Thread(target=feed, daemon=True).start()
+    timer = threading.Timer(timeout, stop)
+    timer.start()
+    parts, final, failed = [], None, False
+    try:
+        for line in p.stdout:
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(ev, dict):
+                continue
+            if ev.get("type") == "stream_event":
+                e = ev.get("event") or {}
+                d = e.get("delta") or {}
+                if e.get("type") == "content_block_delta" and d.get("type") == "text_delta":
+                    parts.append(d.get("text") or "")
+                    live["text"] = "".join(parts)
+            elif ev.get("type") == "result":
+                final, failed = ev.get("result"), bool(ev.get("is_error"))
+        p.wait()
+    finally:
+        timer.cancel()
+        if p.poll() is None:
+            p.kill()
+    if late:
+        raise subprocess.TimeoutExpired(cmd[:2], timeout)
+    text = final if isinstance(final, str) and final.strip() else "".join(parts)
+    if failed or p.returncode != 0 or not text.strip():
+        raise RuntimeError((text if failed else "".join(err) or text or "Claude Code 실행 실패").strip()[-2000:])
+    return text.strip()
+
+
+def stream_view():
+    out = {}
+    for k, v in list(STREAMS.items()):
+        t = v["text"]
+        if v["cut"]:  # the recommendation JSON at the end is for the server, not the reader
+            i = t.rfind("```json")
+            t = t[:i] if i >= 0 else re.sub(r"\n`{1,3}(j(s(on?)?)?)?$", "", t)
+        out[k] = {"text": t.rstrip(), "sec": int(time.time() - v["at"])}
+    return out
+
+
+def call_ai(prompt, timeout=420, stream=None, cut=False):
+    """stream: a job key ("qa:<id>", ...) under which the answer shows in /api/stream while it is written
+    (text arrives live only from Claude Code; the other CLIs show an empty entry until they finish).
+    cut: hide the trailing JSON block from that live text."""
+    if not stream:
+        return run_ai(prompt, timeout, None)
+    live = STREAMS[stream] = {"text": "", "at": time.time(), "cut": cut}
+    try:
+        return run_ai(prompt, timeout, live)
+    finally:
+        if STREAMS.get(stream) is live:
+            del STREAMS[stream]
+
+
+def run_ai(prompt, timeout, live):
     key = settings()["ai"]
     label = AI_CLIS[key]["label"]
     exe = find_cli(key)
@@ -320,6 +400,8 @@ def call_ai(prompt, timeout=420):
         raise RuntimeError(f"{label}를 찾을 수 없어요. 설치하고 로그인했는지 확인하거나, 설정에서 다른 AI를 고르세요.")
     io = {"input": prompt, "capture_output": True, "text": True, "encoding": "utf-8", "errors": "replace",
           "timeout": timeout}
+    if key == "claude" and live is not None:
+        return claude_stream(exe, prompt, timeout, live)
     # Gemini and Codex are agents that look around their folder; an empty one keeps them on the prompt
     with tempfile.TemporaryDirectory(prefix="coach-ai-", ignore_cleanup_errors=True) as tmp:
         out = Path(tmp) / "answer.txt"
@@ -1468,7 +1550,7 @@ def feedback_job(pid):
     d = rec_dir(pid)
     body, nxt, status, err = None, [], "done", ""
     try:
-        text = call_ai(build_problem_prompt(pid))
+        text = call_ai(build_problem_prompt(pid), stream=f"fb:{int(pid)}", cut=True)
         body, nxt = parse_next(text)
     except Exception as e:  # noqa: BLE001
         status, err = "error", str(e)
@@ -1499,7 +1581,7 @@ def feedback_job(pid):
 def overall_job():
     st_path = DATA / "coach" / "overall.json"
     try:
-        text = call_ai(build_overall_prompt())
+        text = call_ai(build_overall_prompt(), stream="overall", cut=True)
         body, nxt = parse_next(text)
         nxt = [x for x in nxt if x["kind"] == "next"]
         st, _ = compute_ladder(ladder_events())
@@ -1589,7 +1671,7 @@ def build_hint_prompt(pid, r, code, lang, level, elapsed):
 def hint_job(pid, code, lang, level, elapsed):
     d = rec_dir(pid)
     try:
-        text = call_ai(build_hint_prompt(pid, record(pid), code, lang, level, elapsed), timeout=240)
+        text = call_ai(build_hint_prompt(pid, record(pid), code, lang, level, elapsed), timeout=240, stream=f"hint:{int(pid)}")
         err = ""
     except Exception as e:  # noqa: BLE001
         text, err = "", str(e)
@@ -1895,7 +1977,7 @@ def qa_job(pid):
     try:
         r = record(pid)
         q = read_qa(pid)
-        text = call_ai(build_qa_prompt(pid, r, q["messages"]), timeout=240)
+        text = call_ai(build_qa_prompt(pid, r, q["messages"]), timeout=240, stream=f"qa:{int(pid)}")
         with LOCK:
             q = read_qa(pid)
             q["messages"].append({"role": "coach", "text": text.strip(), "at": now_iso()})
@@ -2248,6 +2330,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/state":
                 return self.send(200, state_view())
+            if path == "/api/stream":
+                return self.send(200, stream_view())
             if path == "/api/skill":
                 return self.send(200, skill_view())
             m = re.fullmatch(r"/api/problem/(\d+)", path)

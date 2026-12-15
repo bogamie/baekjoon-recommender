@@ -24,7 +24,7 @@
   --t-kw:#D49BB0; --t-ty:#A9C795; --t-str:#D8BB7E; --t-num:#E09A7A; --t-com:#6E6E69; --t-del:#9A9A94; --t-dir:#B9A0C9;
 }
 *{box-sizing:border-box;margin:0;padding:0;corner-shape:squircle}
-.tdot,.ring,.sk,.om i,.rb i,.lvbar i,.prog::before,.sash::before{corner-shape:round}
+.tdot,.ring,.sk,.think .ld i,.om i,.rb i,.lvbar i,.prog::before,.sash::before{corner-shape:round}
 html,body{height:100%;background:var(--frame);color:var(--ink);font:13px/1.45 var(--ui);font-feature-settings:"tnum";-webkit-font-smoothing:antialiased;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:disabled{cursor:default;opacity:.45}
@@ -390,7 +390,7 @@ select.in,.in.sm{width:170px}
 .side2 .sp{flex:1}
 .cb{overflow:auto;padding:6px 14px 16px;display:flex;flex-direction:column;gap:18px}
 .cb .ctx{color:var(--faint);font-size:12px;margin-bottom:-6px}
-.hint{font-size:13px;line-height:1.7;color:var(--ink2)}
+.hint{font-size:calc(var(--code) * 13 / 14);line-height:1.7;color:var(--ink2)}
 .lv{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12px;margin-bottom:8px}
 .lv .tm{margin-left:auto;color:var(--faint)}
 .lvbar{display:flex;gap:3px}
@@ -399,17 +399,21 @@ select.in,.in.sm{width:170px}
 .lvbar i.fill{background:linear-gradient(var(--tier),var(--tier)) no-repeat 0 0/0 100% var(--line2);animation:fill 1.8s cubic-bezier(.65,0,.35,1) infinite}
 @keyframes fill{0%{background-size:0 100%}60%{background-size:100% 100%;opacity:1}100%{background-size:100% 100%;opacity:.25}}
 .hint .md p{margin-bottom:8px;color:var(--ink2)}
+.hint code,.msg code{font-size:.96em}
+.hint .md h2,.msg .md h2{font-size:1.1em}
+.hint .md h3,.msg .md h3{font-size:1.04em}
 .cb .msgs{display:flex;flex-direction:column;gap:14px}
-.msg{font-size:13px;line-height:1.65;color:var(--ink2)}
+.msg{font-size:calc(var(--code) * 13 / 14);line-height:1.65;color:var(--ink2)}
 .msg.me{align-self:flex-end;max-width:90%;background:var(--sel);padding:8px 12px;border-radius:var(--r-l);color:var(--ink);white-space:pre-wrap}
-.msg.me blockquote,.cite blockquote{font:12px/1.5 var(--mono);color:var(--mute);border-left:2px solid var(--line2);padding-left:8px;margin-bottom:6px;white-space:pre-wrap;max-height:120px;overflow:auto}
+.msg.me blockquote,.cite blockquote{font:calc(var(--code) * 12 / 14)/1.5 var(--mono);color:var(--mute);border-left:2px solid var(--line2);padding-left:8px;margin-bottom:6px;white-space:pre-wrap;max-height:120px;overflow:auto}
 .msg .md p{color:var(--ink2)}
 .ask{padding:8px 10px 10px}
-.ask .box{background:var(--input);border:1px solid var(--line2);border-radius:var(--r-l);padding:8px 6px 6px 10px}
-.ask .box:focus-within{border-color:var(--mute)}
-.ask textarea{display:block;width:100%;resize:none;background:none;border:0;color:var(--ink);font-size:13px;height:40px;outline:0}
+.ask .box{background:var(--input);border:1px solid var(--line2);border-radius:var(--r-l);padding:6px 6px 6px 12px}
+.ask .qrow{display:flex;align-items:flex-end;gap:6px}
+.ask textarea{will-change:transform;display:block;flex:1;min-width:0;resize:none;background:none;border:0;color:var(--ink);font-size:calc(var(--code) * 13 / 14);line-height:1.5;padding:3px 0;height:calc(1.5em + 6px);max-height:calc(12em + 6px);overflow-y:auto;outline:0}
+/* own layer: without it every keystroke repaints the box and its squircle border comes out different each time (flicker) */
 .ask textarea::placeholder{color:var(--faint)}
-.ask .b{display:flex;align-items:center;justify-content:space-between}
+.ask .qrow .ico{margin-bottom:max(0px, calc((var(--code) * 13 / 14 * 1.5 - 20px) / 2))}   /* centred on the last line */
 .cite{display:flex;gap:6px;align-items:flex-start;margin-bottom:6px}
 .cite blockquote{flex:1;margin:0}
 
@@ -469,7 +473,23 @@ select.in,.in.sm{width:170px}
 .cl .sk{margin:0;height:8px;flex:none}
 .reveal>*{animation:rise .7s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*55ms)}
 @keyframes rise{from{opacity:0;transform:translateY(8px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
-@media (prefers-reduced-motion:reduce){.tk .nm i.cv,.tk.rw.can{transition:none}.sk,.prog::before,.lvbar i.fill,.reveal>*,.spin,.codicon-modifier-spin,.toast{animation:none!important}}
+/* live answers: three dots in a row, the first one hopping over to the far end while the others slide along, and a status line swept by light while the coach thinks, then the text is written out word by word */
+.think{display:flex;align-items:center;gap:9px;height:1lh;color:var(--mute)}
+.think .ld{position:relative;width:20px;height:4px;flex:none}
+.think .ld i{position:absolute;bottom:0;left:0;width:4px;height:4px;border-radius:50%;background:var(--ink);transform-origin:50% 100%;opacity:.42;animation:ldx 2.8s infinite,ldy 2.8s infinite,lds 2.8s infinite,ldo 2.8s infinite}
+.think .ld i:nth-child(2){animation-delay:-1.867s}
+.think .ld i:nth-child(3){animation-delay:-.933s}
+/* the first dot arcs over to the far end while the others glide one place along; slow, no overshoot, a faint settle */
+@keyframes ldx{0%{translate:0;animation-timing-function:cubic-bezier(.55,0,.25,1)}30%,33.33%{translate:16px;animation-timing-function:cubic-bezier(.55,0,.25,1)}63.33%,66.67%{translate:8px;animation-timing-function:cubic-bezier(.55,0,.25,1)}96.67%,to{translate:0}}
+@keyframes ldy{0%{transform:translateY(0);animation-timing-function:cubic-bezier(.33,.6,.5,1)}15%{transform:translateY(-5px);animation-timing-function:cubic-bezier(.5,0,.67,.4)}30%,to{transform:translateY(0)}}
+@keyframes lds{0%,29%{scale:1}31%{scale:1.05 .95;animation-timing-function:cubic-bezier(.3,0,.3,1)}38%,to{scale:1}}
+@keyframes ldo{0%{opacity:.42;animation-timing-function:cubic-bezier(.4,0,.2,1)}15%{opacity:.95;animation-timing-function:cubic-bezier(.4,0,.6,1)}34%,to{opacity:.42}}
+.think .tx{background:linear-gradient(100deg,var(--mute) 42%,var(--ink) 50%,var(--mute) 58%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:txs 2.8s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes txs{from,15%{background-position:100% 0}80%,to{background-position:0 0}}
+.think .sec{color:var(--faint);font-variant-numeric:tabular-nums}
+/* a scrollbar that comes and goes while an answer grows must not move the text */
+.cb,.doc{scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+@media (prefers-reduced-motion:reduce){.tk .nm i.cv,.tk.rw.can{transition:none}.think .ld i,.think .tx,.sk,.prog::before,.lvbar i.fill,.reveal>*,.spin,.codicon-modifier-spin,.toast{animation:none!important}}
 @media (max-width:760px){.side2{position:fixed;right:6px;top:6px;bottom:24px;z-index:50}.sol,.pbody{grid-template-columns:1fr}.notes,.pside{display:none}}
 </style>
 </head>
@@ -636,6 +656,142 @@ function reveal(el) {
   el.classList.add('reveal');
   setTimeout(() => el.classList.remove('reveal'), 1800);
 }
+/* ---------- live answers ----------
+   While a job runs, its draw function puts a [data-live=key] host where the answer will go (keys as in the server's
+   /api/stream: qa:<id>, hint:<id>, fb:<id>, overall). One rAF loop shows the waiting line until text comes, then
+   writes it out word by word, each word fading in; when the job is done it plays what is left of the final text
+   and redraws. Only the blocks that changed are replaced, and half-written markup is held back, so nothing jumps. */
+const SM = {}, FADE = 560;
+const THINK = {qa: '답을 생각하는 중', hint: '힌트를 고르는 중', fb: '풀이를 읽는 중', overall: '기록을 살펴보는 중'};
+const MARK = `<span class="ld" aria-hidden="true"><i></i><i></i><i></i></span>`;
+const liveHost = key => `<div class="md" data-live="${key}"></div>`;
+// true while key's answer is being written or still playing; text = the finished answer once the job is done
+function liveOn(key, running, text = '') {
+  let s = SM[key];
+  if (running) { if (!s || s.done) s = SM[key] = {text: '', n: 0, t0: Date.now(), done: false, out: '', vis: 0, rev: 0, marks: []}; }
+  else if (!s) return false;
+  else if (!text || reduced()) { delete SM[key]; return false; }
+  else if (!s.done) { s.done = true; s.text = text; }
+  if (!liveRaf) { liveT = performance.now(); liveRaf = requestAnimationFrame(liveTick); }
+  return true;
+}
+let liveRaf = 0, liveT = 0;
+function liveTick(now) {
+  const dt = Math.min(.1, (now - liveT) / 1000); liveT = now; liveRaf = 0;
+  for (const key of Object.keys(SM)) {
+    const s = SM[key], hosts = $$(`[data-live="${key}"]`);
+    if (!hosts.length) { delete SM[key]; continue; }   // drawn nowhere any more
+    liveStep(s, dt, now);
+    if (s.done && s.n >= s.text.length && !s.marks.length) { delete SM[key]; liveEnd(key); continue; }
+    hosts.forEach(h => paintLive(h, key, s, now));
+  }
+  if (Object.keys(SM).length) liveRaf = requestAnimationFrame(liveTick);
+}
+// advance the writing position and work out what is shown: whole words only, each batch stamped with its time
+function liveStep(s, dt, now) {
+  const len = s.text.length;
+  // the speed follows the backlog: under a second behind a live stream, a few seconds for an answer that came at once
+  s.n = s.n < len ? Math.min(len, s.n + Math.min(1400, Math.max(28, (len - s.n) * 1.7)) * dt) : len;
+  let k = Math.floor(s.n);
+  if (k < len) { const w = s.text.slice(0, k).search(/\S+$/); if (w >= 0 && k - w < 24) k = w; }
+  const [out, vis] = liveTidy(s.text.slice(0, k), s.done && k >= len);
+  if (vis > s.vis) s.marks.push({len: vis - s.vis, t: now});
+  if (out !== s.out) { s.out = out; s.vis = vis; s.rev++; }
+  while (s.marks.length && now - s.marks[0].t >= FADE) s.marks.shift();
+}
+// What can be shown of half-written markdown: [text, length of the source it covers]. A line that is only markup so
+// far, a fence line and a table row wait until they are complete; a ` or ** left open on the last line is closed.
+function liveTidy(t, whole) {
+  if (!whole) {
+    const drop = () => { t = t.slice(0, Math.max(0, t.lastIndexOf('\n'))); };
+    const last = () => t.slice(t.lastIndexOf('\n') + 1);
+    const inCode = () => (t.match(/^\s*```/gm) || []).length % 2;
+    if (inCode() ? /^\s*`{1,3}[\w+#-]*$/.test(last()) : /^\s*(#{1,6}\s*|`{1,2}|[-*+]\s*|\d+[.)]?\s*|>\s*|\|.*)$/.test(last())) drop();
+    if (!inCode() && /^\s*\|/.test(last())) {   // a table's first row waits for the |---| line under it
+      const ls = t.split('\n');
+      if (ls.length < 2 || !/^\s*\|/.test(ls.at(-2))) drop();
+    }
+    t = t.replace(/\s+$/, '');
+  }
+  const vis = t.length;
+  if (!((t.match(/^\s*```/gm) || []).length % 2)) {
+    t = t.replace(/(^|[^*])\*$/, '$1');
+    const last = () => t.slice(t.lastIndexOf('\n') + 1);
+    if ((last().match(/`/g) || []).length % 2) t = t.endsWith('`') ? t.slice(0, -1) : t + '`';
+    if ((last().replace(/`[^`]*`/g, '').match(/\*\*/g) || []).length % 2) t = t.endsWith('**') ? t.slice(0, -2) : t + '**';
+  }
+  return [t, vis];
+}
+const livePaint = key => SM[key] && $$(`[data-live="${key}"]`).forEach(h => paintLive(h, key, SM[key], performance.now()));
+function paintLive(h, key, s, now) {
+  if (!s.out) {
+    let t = h.firstElementChild;
+    if (!t?.classList.contains('think')) {
+      h.innerHTML = `<div class="think">${MARK}<span class="tx">${THINK[key.split(':')[0]]}</span><span class="sec"></span></div>`;
+      t = h.firstElementChild; h._src = null;
+    }
+    const sec = Math.floor((Date.now() - s.t0) / 1000), tx = sec >= 3 ? `${sec}초` : '';
+    if (t.lastElementChild.textContent !== tx) t.lastElementChild.textContent = tx;
+    return;
+  }
+  if (h._rev === s.rev && h._soft == null) return;   // nothing new and nothing still fading in
+  const box = h.closest('.cb'), stick = box && box.scrollHeight - box.scrollTop - box.clientHeight < 48;
+  const tmp = document.createElement('div'); tmp.innerHTML = md(s.out);
+  const fresh = [...tmp.children], src = fresh.map(c => c.outerHTML), old = h._src;
+  if (!old) h.textContent = '';
+  // keep the blocks that are the same as last time and were not mid-fade
+  let i = 0;
+  while (old && i < old.length && i < src.length && old[i] === src[i] && i < (h._soft ?? Infinity)) i++;
+  while (h.children.length > i) h.lastElementChild.remove();
+  h.append(...fresh.slice(i));
+  h._src = src; h._rev = s.rev;
+  h._soft = fadeWords(h, s, now);
+  if (stick) box.scrollTop = box.scrollHeight;
+}
+// the words written in the last FADE ms are still coming up from transparent; returns the first block that has any
+function fadeWords(h, s, now) {
+  let j = s.marks.length - 1, first = null;
+  if (j < 0) return null;
+  const tw = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), ns = [];
+  while (tw.nextNode()) ns.push(tw.currentNode);
+  let rem = s.marks[j].len;
+  for (let i = ns.length - 1; i >= 0 && j >= 0; i--) {
+    const node = ns[i], str = node.data, spans = [];
+    let pos = str.length, b = node;
+    while (b.parentNode !== h) b = b.parentNode;
+    while (pos > 0 && j >= 0) {
+      const take = Math.min(pos, rem), x = Math.min(1, (now - s.marks[j].t) / FADE), sp = document.createElement('span');
+      sp.textContent = str.slice(pos - take, pos);
+      sp.style.opacity = (1 - (1 - x) ** 3).toFixed(3);
+      spans.unshift(sp); pos -= take; rem -= take;
+      if (!rem && --j >= 0) rem = s.marks[j].len;
+    }
+    node.replaceWith(str.slice(0, pos), ...spans);
+    first = [...h.children].indexOf(b);
+  }
+  return first;
+}
+function liveEnd(key) {
+  const [k, id] = key.split(':');
+  if (k === 'overall') TB.overall?.draw({});
+  else if (k === 'fb') UI.tabs.forEach(t => { const T = TB[t]; if (T && T.id === +id && T.draw) T.draw({}); });
+  else { const cb = $('#cb'), top = cb.scrollTop, away = cb.scrollHeight - top - cb.clientHeight >= 48; renderS2(); if (away) cb.scrollTop = top; }
+}
+let liveBusy = false;
+setInterval(async () => {
+  if (liveBusy || !Object.values(SM).some(s => !s.done)) return;
+  liveBusy = true;
+  try {
+    const got = await api('/api/stream');
+    for (const [k, s] of Object.entries(SM)) {
+      if (s.done) continue;
+      const v = got[k];
+      if (v) { s.seen = true; s.gone = false; s.text = v.text; s.n = Math.min(s.n, v.text.length); s.t0 = Date.now() - v.sec * 1000; }
+      else if (s.seen && !s.gone) { s.gone = true; poll(); }   // the answer is complete: fetch the result now
+    }
+  } catch {}
+  liveBusy = false;
+}, 300);
 let toastT;
 function toast(msg) {
   $('.toast')?.remove(); clearTimeout(toastT);
@@ -1173,7 +1329,6 @@ async function verdict(id, v) {
 }
 
 /* ================= feedback tab ================= */
-const FB_SECTIONS = ['한 줄 평가', '잘한 점', '고칠 점', '더 나은 풀이', '시간 관리', '다음 단계'];
 BUILD.fb = async T => {
   T.el.classList.add('fbv');
   T.el.innerHTML = '<div class="fsw"></div><div class="pane doc"><article></article></div><div class="pane solp off"></div>';
@@ -1211,15 +1366,17 @@ function drawFb(T, ch) {
     ${r.status === 'done' && x.tags?.length ? `<div class="tags">${x.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}
     ${r.status === 'done' && P.plan_why ? `<p class="why">${esc(P.plan_why)}</p>` : ''}
     ${r.attempts.length ? `<div class="atts">${r.attempts.map(a => `<div class="att" data-act="open" data-k="att:${id}:${a.n}"><span class="n">#${a.n}</span>${ci(a.result === 'AC' ? 'pass' : a.result === 'GIVEUP' ? 'circle-slash' : 'error', a.result === 'AC' ? 'vi ac' : 'vi wa')}<span class="mm">${esc(RL[a.result])}${a.memo ? ` · ${esc(a.memo)}` : ''}</span><span class="r">${a.hints ? `<span>${ci('lightbulb')}${a.hints}</span>` : ''}${a.hint_used ? `<span data-tip="다른 풀이 봤음">${ci('eye')}</span>` : ''}<span>${fmt(a.elapsed_sec)}</span></span></div>`).join('')}</div>` : ''}`;
+  const lv = liveOn(`fb:${id}`, st === 'running', st === 'done' ? P.feedback : '');
   let body;
-  if (st === 'running') body = `<div class="skel">${FB_SECTIONS.slice(0, 5).map((h, i) => `<h2>${h}</h2>${skl([92, 78, 60, 86, 64][i], i === 0 ? 1 : 3, i)}`).join('')}</div>`;
+  if (lv) body = liveHost(`fb:${id}`);
   else if (P.feedback) body = `<div class="real md">${md(P.feedback)}</div>`;
   else if (st === 'error') body = `<p class="errl">${ci('error')}피드백을 받지 못했어요: ${esc(r.feedback_error)}</p><button class="btn" data-act="refb" data-id="${id}">${ci('refresh')}다시 받기</button>`;
   else body = r.attempts.length ? `<p class="muted">아직 피드백이 없어요.</p><p style="margin-top:12px"><button class="btn" data-act="refb" data-id="${id}">${ci('sparkle')}피드백 받기</button></p>` : `<p class="muted">맞히거나 포기하면 코치가 잘한 점과 고칠 점을 짚어줘요.</p>`;
   if (st === 'error' && P.feedback) body = `<p class="errl">${ci('error')}새 피드백을 받지 못했어요: ${esc(r.feedback_error)}</p>` + body;
   $('article', T.el).innerHTML = top + `<div class="dbody">${body}</div>`;
   T.el.classList.toggle('wait', !!T.waiting());
-  if (ch.fbDone) reveal($('.real', T.el));
+  livePaint(`fb:${id}`);
+  if (ch.fbDone && !lv) reveal($('.real', T.el));
 }
 
 /* ================= model answer (the feedback tab's second pane) ================= */
@@ -1354,13 +1511,15 @@ BUILD.overall = async T => {
 function drawOverall(T, ch) {
   const o = ST.overall, run = o.status === 'running';
   T.el.classList.toggle('wait', run);
+  const lv = liveOn('overall', run, o.status === 'done' ? o.md : '');
   let body;
-  if (run) body = `<div class="skel">${['진단', '강점', '약점', '계획', '체크리스트'].map((h, i) => `<h2>${h}</h2>${skl([90, 76, 84, 70, 62][i], 3, i)}`).join('')}</div>`;
+  if (lv) body = liveHost('overall');
   else if (o.md) body = `<div class="real md">${md(o.md)}</div>`;
   else body = `<p class="muted">몇 문제 풀고 나서 받으면 약점 진단과 앞으로의 계획을 짜줘요.</p><p style="margin-top:12px"><button class="btn" data-act="reoverall">${ci('sparkle')}전체 리뷰 받기</button></p>`;
   if (o.status === 'error') body = `<p class="errl">${ci('error')}전체 리뷰를 받지 못했어요: ${esc(o.error)}</p>` + body;
   $('article', T.el).innerHTML = body;
-  if (ch.done) reveal($('.real', T.el));
+  livePaint('overall');
+  if (ch.done && !lv) reveal($('.real', T.el));
 }
 async function startOverall() {
   try { await api('/api/overall', {}); ST.overall.status = 'running'; } catch (e) { toast(e.message); }
@@ -1625,16 +1784,20 @@ function drawHints(id) {
   const P = PR[id], r = P.record, L = lo(id), cb = $('#cb');
   const locked = isDone(id) && !L.sess, rd = round(r);
   const hs = (r.hints || []).filter(h => (h.round || 0) === (locked ? rd - 1 : rd));
-  const hst = r.hint_status || 'none', next = hs.length + 1;
+  const hst = r.hint_status || 'none', next = hs.length + 1, hrun = hst === 'running', key = `hint:${id}`;
+  const lv = !locked && liveOn(key, hrun, hst !== 'error' && hs.length ? hs.at(-1).text : '');
+  const now = lv && !hrun ? hs.at(-1) : null;   // the hint that just arrived and is still being written out
   const bar = lv => `<span class="lvbar">${[1, 2, 3].map(i => `<i class="${i <= lv ? 'on' : ''}${i === lv + 1 && hst === 'running' ? ' fill' : ''}"></i>`).join('')}</span>`;
   cb.innerHTML = `<div class="ctx">${id} ${esc(P.info.title)}${!isDone(id) && P.plan_reason ? `<br>${esc(P.plan_reason)}` : ''}</div>`
-    + hs.map(h => `<div class="hint"><div class="lv">${bar(h.level)}${HL[h.level]}<span class="tm">${fmt(h.elapsed_sec)}</span></div><div class="md">${md(h.text)}</div></div>`).join('')
-    + (hst === 'running' ? `<div class="hint"><div class="lv">${bar(hs.length)}${HL[next] || ''}</div>${skl(90, 4)}</div>` : '')
+    + hs.map(h => `<div class="hint"><div class="lv">${bar(h.level)}${HL[h.level]}<span class="tm">${fmt(h.elapsed_sec)}</span></div>${h === now ? liveHost(key) : `<div class="md">${md(h.text)}</div>`}</div>`).join('')
+    + (hrun ? `<div class="hint"><div class="lv">${bar(hs.length)}${HL[next] || ''}</div>${lv ? liveHost(key) : skl(90, 4)}</div>` : '')
     + (hst === 'error' ? `<p class="errl">${ci('error')}힌트를 받지 못했어요: ${esc(r.hint_error)}</p>` : '')
     + (locked ? `<p class="muted">끝낸 문제예요. 다시 풀면 힌트를 처음부터 받을 수 있어요.</p>`
       : hst === 'running' ? '' : next <= 3 ? `<div><button class="btn" data-act="hint" data-id="${id}">${ci('lightbulb')}${next}단계 힌트 <span class="faint">${HL[next]}</span></button></div>`
       : `<p class="muted">힌트를 모두 받았어요. 그래도 막히면 포기를 눌러요. 코치가 풀이를 설명해줘요.</p>`);
-  if (L.hintReveal) { reveal($$('.hint', cb).at(-1)); L.hintReveal = false; }
+  livePaint(key);
+  if (L.hintReveal && !lv) reveal($$('.hint', cb).at(-1));
+  L.hintReveal = false;
 }
 async function requestHint(id) {
   const L = lo(id), T = TB[`code:${id}`];
@@ -1650,27 +1813,38 @@ async function requestHint(id) {
 }
 function drawQA(id) {
   const P = PR[id], qa = P.qa || {status: 'none', messages: []}, L = lo(id), cb = $('#cb'), ask = $('#ask');
-  const ms = qa.messages || [], run = qa.status === 'running', last = ms.at(-1);
+  const all = qa.messages || [], run = qa.status === 'running', last = all.at(-1), key = `qa:${id}`;
+  const top = cb.scrollTop, away = !!SM[key] && cb.scrollHeight - top - cb.clientHeight >= 48;   // reading further up while it writes
+  const lv = liveOn(key, run, qa.status === 'done' && last?.role === 'coach' ? last.text : '');
+  const ms = lv && !run ? all.slice(0, -1) : all;   // the answer still being written out is in the live host
   cb.innerHTML = `<div class="ctx">${id} ${esc(P.info.title)}</div>`
-    + (ms.length ? `<div class="msgs">${ms.map(m => m.role === 'me'
+    + (ms.length || lv ? `<div class="msgs">${ms.map(m => m.role === 'me'
         ? `<div class="msg me">${m.quote ? `<blockquote>${esc(m.quote)}</blockquote>` : ''}${esc(m.text)}</div>`
         : `<div class="msg"><div class="md">${md(m.text)}</div></div>`).join('')}
-        ${run ? `<div class="msg">${skl(88, 3)}</div>` : ''}</div>`
+        ${lv ? `<div class="msg">${liveHost(key)}</div>` : run ? `<div class="msg">${skl(88, 3)}</div>` : ''}</div>`
       : `<p class="muted">피드백이나 코드를 보다가 궁금한 걸 물어보세요. 글을 고르거나 코드에서 오른쪽 클릭하면 그 부분을 인용해서 물을 수 있어요. 여기서 나눈 대화는 코치 평가에 쓰이지 않아요.</p>`)
     + (qa.status === 'error' ? `<p class="errl">${ci('error')}답을 받지 못했어요: ${esc(qa.error)}</p>${last?.role === 'me' ? `<div><button class="btn" data-act="qaretry" data-id="${id}">${ci('refresh')}다시 묻기</button></div>` : ''}` : '');
   if (!$('#qaIn', ask) || ask.dataset.id !== String(id)) {
     ask.dataset.id = id;
     ask.innerHTML = `<div class="box"><div class="cite hidden" id="qaCite"><blockquote></blockquote><button class="ico" data-act="uncite" data-tip="인용 빼기">${ci('close')}</button></div>
-      <textarea id="qaIn" placeholder="코드나 피드백에 대해 묻기" aria-label="질문"></textarea>
-      <div class="b"><span class="faint" style="font-size:11.5px">Enter 보내기, Shift+Enter 줄 바꿈</span><button class="ico tr" data-act="qasend" data-id="${id}" data-tip="보내기">${ci('send')}</button></div></div>`;
+      <div class="qrow"><textarea id="qaIn" rows="1" placeholder="코드나 피드백에 대해 묻기" aria-label="질문"></textarea>
+      <button class="ico tr" data-act="qasend" data-id="${id}" data-tip="보내기 (Enter) · 줄 바꿈 Shift+Enter">${ci('newline')}</button></div></div>`;
     const inp = $('#qaIn');
+    inp.addEventListener('input', () => fitAsk(inp));
     inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendQA(id); } });
   }
   const cite = $('#qaCite');
   cite.classList.toggle('hidden', !L.quote); $('blockquote', cite).textContent = L.quote;
   $('[data-act=qasend]', ask).disabled = run;
-  if (L.qaReveal) { const m = $$('.msg', cb).at(-1); if (m) reveal(m); L.qaReveal = false; }
-  cb.scrollTop = cb.scrollHeight;
+  livePaint(key);
+  if (L.qaReveal && !lv) { const m = $$('.msg', cb).at(-1); if (m) reveal(m); }
+  L.qaReveal = false;
+  cb.scrollTop = away ? top : cb.scrollHeight;
+}
+function fitAsk(inp) {   // one line to start, grows with the text up to 8 lines
+  if (!inp) return;
+  inp.style.height = '';
+  if (inp.scrollHeight > inp.clientHeight) inp.style.height = inp.scrollHeight + 'px';
 }
 async function sendQA(id, retry = false) {
   const L = lo(id), inp = $('#qaIn'), text = inp?.value.trim();
@@ -1679,7 +1853,7 @@ async function sendQA(id, retry = false) {
   if (!retry && !text) return;
   try {
     await api('/api/ask', retry ? {id, retry: true} : {id, text, quote: L.quote});
-    if (!retry) { inp.value = ''; L.quote = ''; }
+    if (!retry) { inp.value = ''; L.quote = ''; fitAsk(inp); }
     await loadProb(id);
   } catch (e) { toast(e.message); }
   renderS2();
