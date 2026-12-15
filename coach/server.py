@@ -1134,7 +1134,9 @@ def next_pick(queue, groups, active, events):
     that keeps topics interleaved: not the track just solved, unless that track is new or was just given up
     (a block of at most two), not a track already in BALANCE_CAP of the last BALANCE_WINDOW problems (so reviews
     and recommendations of the usual tracks can't starve the rest of the plan), and not a recommendation still
-    waiting for other problems to be solved first. If the balance rule leaves nothing, it is dropped."""
+    waiting for other problems to be solved first. If the balance rule leaves nothing, it is dropped.
+    A problem of a track with no finished round yet goes before all of these, whatever its group, so that
+    recommendations and reviews of the practised tracks can't delay a track's first problem."""
     if active:
         return active["id"]
     doing = next((x for x in queue if x["status"] == "doing"), None)
@@ -1162,7 +1164,14 @@ def next_pick(queue, groups, active, events):
             return block_ok
         return not balance or not t or recent.count(t) < BALANCE_CAP
 
-    pick = next((x for x in cands if ok(x)), None) or next((x for x in cands if ok(x, False)), cands[0])
+    done_tracks = {e["track"] for e in events}
+
+    def fresh(x):
+        t = problem_track(x["id"], cat.get(str(x["id"]), {}))
+        return t and t not in done_tracks and ok(x)
+
+    pick = (next((x for x in cands if fresh(x)), None) or next((x for x in cands if ok(x)), None)
+            or next((x for x in cands if ok(x, False)), cands[0]))
     return pick["id"]
 
 
