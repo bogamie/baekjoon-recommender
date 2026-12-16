@@ -1,6 +1,7 @@
 <h1 align="center">Kote Coach</h1>
 
-<p align="center">Practise for company coding tests on Baekjoon, with a coach that picks your next problem.</p>
+<p align="center">Practise for company coding tests on <a href="https://www.acmicpc.net">Baekjoon</a>, with a coach that picks your next problem.<br>
+<sub>The interface is in Korean.</sub></p>
 
 <p align="center">
   <a href="#install">Install</a> •
@@ -14,7 +15,7 @@
 
 Pick a problem by its tag and you know the technique before you read the first line. Get stuck and the nearest blog post hands you the whole answer. Fifty problems later, you still can't say which topics are weak.
 
-Kote Coach hides the topic until you finish, gives hints that stop short of the code, and picks your next problem from how the last one went. It runs on your own computer, uses [Baekjoon (BOJ)](https://www.acmicpc.net) problems, and its interface is in Korean.
+Kote Coach hides the topic until you finish, gives hints that stop short of the code, and picks your next problem from how the last one went.
 
 ## Features
 
@@ -133,7 +134,7 @@ The first time you open the app, a **시작하기** (Get Started) tab asks for f
 1. Open the next problem from the **계획** (Plan) sidebar. Hover over it for its link on BOJ. The timer starts when you open that link or start typing.
 2. Write your code, paste the sample and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.
 3. Stuck? Ask for a hint in the right-hand panel.
-4. Submit on BOJ, then record the verdict in the **판정** (Verdict) panel. A wrong answer keeps the timer running; "맞았습니다" or giving up ends the round.
+4. Submit your code on the BOJ website yourself, then record the verdict in the **판정** (Verdict) panel. A wrong answer keeps the timer running; "맞았습니다" or giving up ends the round.
 5. Read the feedback and the model answer, ask about anything unclear, and open the next problem.
 
 ## Commands
@@ -170,7 +171,7 @@ From then on, `make` downloads your latest records and `make stop` uploads them.
 Only to the AI tool you chose, under your own account, when you ask for a hint, feedback, a model answer or an answer to a question. The app itself listens only on `127.0.0.1`, and your records are uploaded only if you set up a repository.
 
 **Can it read my BOJ verdicts or problem statements?**
-No. You submit on BOJ, record the verdict here and paste the samples. Problem data comes only from the official solved.ac API.
+No. The app never connects to BOJ, and neither the app nor the AI submits anything for you. You submit your code on the BOJ website yourself, then record the verdict here, and you paste the samples from the problem page. Problem data comes only from the official solved.ac API.
 
 **Do I need an AI tool?**
 No. Without one you still get the plan, the timer, local runs and the progress view. Hints, feedback and model answers need one.
