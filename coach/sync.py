@@ -1,12 +1,15 @@
-"""Sync data/ with the `data` branch of the GitHub remote.
+"""Sync data/ with a private git repository of your own.
 
-data/ is a git worktree of the `data` branch, so practice records never add
-commits to main. Each day keeps one commit ("Data YYYY-MM-DD"): later syncs on
-the same day amend it.
+data/ holds every practice record. Until it is connected it stays on this
+computer only. `make setup REPO=<url>` (Windows: `kote setup <url>`) connects it:
+data/ becomes a clone of that repository (keep it private), so records never
+add commits to the code repository. Each day keeps one commit
+("Data YYYY-MM-DD"): later syncs on the same day amend it.
 
 Usually run through `make` (Linux/macOS) or `kote` (Windows), see coach/run.py.
 
-  python3 coach/sync.py setup   mount the data branch at data/ (fresh clone)
+  python3 coach/sync.py setup <url>  connect data/ to a repository (also moves the old
+                                     layout, a worktree of the code repository's data branch)
   python3 coach/sync.py pull    before starting: save local changes, take the remote's
   python3 coach/sync.py push    after stopping: save local changes and upload them
   python3 coach/sync.py wait    before stopping: wait for running AI jobs
@@ -15,6 +18,9 @@ Usually run through `make` (Linux/macOS) or `kote` (Windows), see coach/run.py.
 """
 import datetime
 import json
+import os
+import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -22,8 +28,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
-BRANCH = "data"
 REMOTE = "origin"
+IGNORE = "cache/\nsolvedac.json\n"   # never committed: the solved.ac keys and refetchable caches
 WAIT_MAX = 480  # seconds; the coach's own timeout is 420
 
 
@@ -44,15 +50,34 @@ def say(msg):
 
 
 def has_remote():
-    return ok("remote", "get-url", REMOTE, cwd=ROOT)
+    return ok("remote", "get-url", REMOTE)
 
 
 def mounted():
-    return (DATA / ".git").exists()
+    return (DATA / ".git").is_dir()
+
+
+def old_layout():
+    return (DATA / ".git").is_file()   # a worktree's .git is a file pointing into the code repository
+
+
+def branch(cwd=DATA):
+    return git("symbolic-ref", "--short", "HEAD", cwd=cwd)
+
+
+def ensure_ignore():
+    f = DATA / ".gitignore"
+    have = f.read_text(encoding="utf-8").split() if f.exists() else []
+    missing = [x for x in IGNORE.split() if x not in have]
+    if missing:
+        text = f.read_text(encoding="utf-8") if f.exists() else ""
+        f.write_text(text + ("" if not text or text.endswith("\n") else "\n") + "\n".join(missing) + "\n",
+                     encoding="utf-8", newline="\n")
 
 
 def commit_local():
     """Commit local changes as today's data commit. Returns True if it amended."""
+    ensure_ignore()
     if not git("status", "--porcelain"):
         return False
     msg = f"Data {datetime.date.today().isoformat()}"
@@ -65,33 +90,49 @@ def commit_local():
     return False
 
 
-def fetch():
+def fetch(br):
+    """'ok' after fetching, '' if the remote has no such branch yet, None if unreachable."""
     try:
-        git("fetch", "-q", REMOTE, BRANCH, timeout=30)
-        return True
+        if not git("ls-remote", "--heads", REMOTE, br, timeout=30):
+            return ""
+        git("fetch", "-q", REMOTE, br, timeout=30)
+        return "ok"
     except (RuntimeError, subprocess.TimeoutExpired) as e:
         say(f"Could not reach the remote; continuing with local data ({e})")
-        return False
+        return None
 
 
 def sync():
-    if not mounted():
-        say("data/ is not mounted on the data branch. Run `make setup` (Windows: `kote setup`) first.")
+    if old_layout():
+        say("data/ is still a worktree of the code repository's data branch.")
+        say("Move it to its own private repository once: make setup REPO=<url> (Windows: kote setup <url>)")
         return 1
-    old = git("rev-parse", "HEAD")
-    synced = git("rev-parse", "-q", "--verify", f"{REMOTE}/{BRANCH}", check=False)  # last seen remote
+    if not mounted():
+        return 0   # not connected: records stay on this computer
+    br = branch()
+    old = git("rev-parse", "-q", "--verify", "HEAD", check=False)
+    synced = git("rev-parse", "-q", "--verify", f"{REMOTE}/{br}", check=False)  # last seen remote
     amended = commit_local()
     if not has_remote():
         say("No remote; saved locally only")
         return 0
-    if not fetch():
+    got = fetch(br)
+    if got is None:
         return 0
-    head = git("rev-parse", "HEAD")
-    remote = git("rev-parse", f"{REMOTE}/{BRANCH}")
+    head = git("rev-parse", "-q", "--verify", "HEAD", check=False)
+    if got == "":
+        if head:
+            git("push", "-q", "-u", REMOTE, f"HEAD:{br}", timeout=60)
+            say("Pushed")
+        return 0
+    remote = git("rev-parse", f"{REMOTE}/{br}")
     if head == remote:
         say("Already up to date")
+    elif not head:
+        git("reset", "-q", "--hard", remote)
+        say("Pulled records")
     elif ok("merge-base", "--is-ancestor", remote, head):
-        git("push", "-q", REMOTE, f"HEAD:{BRANCH}", timeout=60)
+        git("push", "-q", REMOTE, f"HEAD:{br}", timeout=60)
         say("Pushed")
     elif ok("merge-base", "--is-ancestor", head, remote):
         git("merge", "-q", "--ff-only", remote)
@@ -101,7 +142,7 @@ def sync():
         git("reset", "-q", "--hard", remote)
         say("Pulled records from the other computer")
     elif amended and remote == old:
-        git("push", "-q", f"--force-with-lease={BRANCH}:{remote}", REMOTE, f"HEAD:{BRANCH}", timeout=60)
+        git("push", "-q", f"--force-with-lease={br}:{remote}", REMOTE, f"HEAD:{br}", timeout=60)
         say("Amended today's commit and pushed")
     else:
         say("⚠ Local and remote records have diverged (solved here before the other computer pushed).")
@@ -147,27 +188,90 @@ def pause():
     return 0
 
 
-def setup():
+def rmtree(path):
+    def writable(fn, p, _):   # git objects are read-only, which stops rmtree on Windows
+        os.chmod(p, stat.S_IWRITE)
+        fn(p)
+    shutil.rmtree(path, onerror=writable)
+
+
+def setup(url=None):
+    if not url:
+        say("Give the URL of your own private repository (an empty one is fine):")
+        say("  make setup REPO=<url>     Windows: kote setup <url>")
+        return 2
     if mounted():
-        say("Already mounted")
-        return 0
-    if DATA.exists() and any(DATA.iterdir()):
-        say("data/ is not empty, so it was not mounted. Empty or move it, then retry.")
+        cur = git("remote", "get-url", REMOTE, check=False)
+        if cur == url:
+            say("Already connected")
+            return 0
+        say(f"data/ is already connected to {cur or 'no remote'}; change it with: git -C data remote set-url origin <url>")
         return 1
-    if DATA.exists():
-        DATA.rmdir()
-    git("fetch", "-q", REMOTE, BRANCH, cwd=ROOT, timeout=60)
-    if ok("rev-parse", "--verify", "-q", f"refs/heads/{BRANCH}", cwd=ROOT):
-        git("worktree", "add", "-q", str(DATA), BRANCH, cwd=ROOT)
-    else:
-        git("worktree", "add", "-q", "--track", "-b", BRANCH, str(DATA), f"{REMOTE}/{BRANCH}", cwd=ROOT)
-    say("Mounted data/. Copy the solved.ac keys (data/solvedac.json) by hand.")
+    if not DATA.exists() or not any(DATA.iterdir()):
+        DATA.mkdir(exist_ok=True)
+        git("clone", "-q", url, str(DATA), cwd=ROOT, timeout=120)
+        say("Connected data/ (copy the solved.ac keys, data/solvedac.json, by hand)" if mounted() else "Cloned")
+        return 0
+    return adopt(url)
+
+
+def adopt(url):
+    """Connect a data/ that already has records, without touching its files."""
+    tmp = ROOT / ".data-setup"
+    if tmp.exists():
+        rmtree(tmp)
+    git("clone", "-q", "--no-checkout", url, str(tmp), cwd=ROOT, timeout=120)
+    try:
+        rhead = git("rev-parse", "-q", "--verify", "HEAD", cwd=tmp, check=False)
+        worktree = old_layout()
+        if worktree:
+            admin = Path((DATA / ".git").read_text(encoding="utf-8").split("gitdir:", 1)[1].strip())
+            old_branch = branch()
+            dirty = bool(git("status", "--porcelain"))
+            git("fetch", "-q", str(ROOT), f"refs/heads/{old_branch}:refs/heads/kote-local", cwd=tmp)
+            local = git("rev-parse", "refs/heads/kote-local", cwd=tmp)
+            if not rhead or ok("merge-base", "--is-ancestor", rhead, local, cwd=tmp):
+                target, hard = local, False
+            elif ok("merge-base", "--is-ancestor", local, rhead, cwd=tmp):
+                if dirty:
+                    say("The repository has newer records and data/ has unsaved changes. Nothing was changed.")
+                    return 1
+                target, hard = rhead, True
+            else:
+                say("data/ and the repository have different records. Nothing was changed; merge them by hand.")
+                return 1
+            git("branch", "-q", "-D", "kote-local", cwd=tmp)
+        elif rhead:
+            say("Both data/ and the repository have records. Nothing was changed.")
+            say("Move data/ aside and run setup again to start from the repository's records.")
+            return 1
+        else:
+            target, hard = None, False
+        git("symbolic-ref", "HEAD", "refs/heads/main", cwd=tmp)
+        if target:
+            git("update-ref", "refs/heads/main", target, cwd=tmp)
+        if worktree:
+            (DATA / ".git").unlink()
+        shutil.move(str(tmp / ".git"), str(DATA / ".git"))
+    finally:
+        if tmp.exists():
+            rmtree(tmp)
+    if target:
+        git("reset", "-q", *(["--hard"] if hard else []))
+    if worktree:
+        if admin.is_dir() and admin.parent.name == "worktrees":
+            rmtree(admin)
+        git("worktree", "prune", cwd=ROOT, check=False)
+        git("branch", "-q", "-D", old_branch, cwd=ROOT, check=False)   # its commits now live in data/
+    commit_local()
+    git("push", "-q", "-u", REMOTE, "HEAD:main", timeout=60)
+    say("Connected data/ to " + url)
     return 0
 
 
 def status():
     if not mounted():
-        say("data/ is not mounted")
+        say("data/ is not connected to a repository; records stay on this computer")
         return 1
     print(git("log", "-3", "--format=%h %ad %s", "--date=format:%m-%d %H:%M"))
     print(git("status", "--short") or "(no changes)")
@@ -184,7 +288,7 @@ if __name__ == "__main__":
         print(__doc__)
         sys.exit(2)
     try:
-        sys.exit(fn())
+        sys.exit(fn(*sys.argv[2:3]) if cmd == "setup" else fn())
     except (RuntimeError, subprocess.TimeoutExpired) as e:
         say(f"Failed: {e}")
         sys.exit(1)

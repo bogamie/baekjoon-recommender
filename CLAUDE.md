@@ -18,7 +18,7 @@ Details live in two docs. Read the matching section before changing an area, and
 make            # start server in background + open browser → http://127.0.0.1:8765
 make stop       # wait for AI jobs, stop, pause timers, push data
 make restart    # stop + start without syncing (after code edits)
-make sync       # sync data only · make setup: mount data/ in a fresh clone
+make sync       # sync data only · make setup REPO=<url>: connect data/ to a private repo
 make status | make log
 make dev        # foreground (Ctrl+C to stop)
 make PORT=9000  # other port
@@ -29,28 +29,28 @@ make PORT=9000  # other port
 - Every target is `coach/run.py <command> [port]`. `kote.cmd` runs the same on Windows without WSL, which has not been tested on a real Windows machine yet (see docs/server.md).
 
 ## Git and sync (user decisions 2026-12-07)
-- Remote: `origin` = github.com/bogamie/baekjoon-recommender (private).
+- Remote: `origin` = github.com/bogamie/baekjoon-recommender, **public** since 2026-12-16 (user decision: let others use the app). Never commit personal data or secrets to `main`.
   - Its first 21 commits are an older Spring Boot recommender by the user; keep them.
   - The local history was rewritten on 2026-12-07. The pre-rewrite history is kept locally as `backup/pre-rewrite`; never push it.
 - **Commit count and authorship matter to the user.**
   - Commits are authored by the user only: **no `Co-Authored-By` trailer**, no extra commits.
   - Group small changes into meaningful commits, and ask before committing.
-- `data/` is a git worktree of the orphan **`data` branch** (ignored by `main`), so practice records never add commits to `main`.
+- `data/` is its own clone of the **private** repo github.com/bogamie/kote-data (ignored by `main`; moved there from a `data` branch of the public repo on 2026-12-16), so records never add commits to `main` and stay private. Other users' `data/` stays local until they run `make setup REPO=<url>`.
   - `coach/sync.py` keeps one commit per day (`Data YYYY-MM-DD`, amended and pushed with `--force-with-lease`).
   - `make` pulls first; `make stop` pauses running timers before it pushes.
   - If both computers changed data since the last sync, it warns and changes nothing; merge by hand.
-- A fresh clone needs `make setup`, then copy `data/solvedac.json` by hand.
+- A fresh clone needs `make setup REPO=https://github.com/bogamie/kote-data.git`, then copy `data/solvedac.json` by hand. The same command moves an old-layout `data/` (a worktree) over.
 
 ## Layout
 | Path | What |
 |---|---|
 | `coach/run.py` | start/stop/sync launcher for Linux, macOS and Windows (`Makefile` and `kote.cmd` call it) |
 | `coach/server.py` | HTTP server (ThreadingHTTPServer), API routes, storage, timer sessions, code runner, AI coach jobs, solved.ac sync, difficulty ladder and next-problem picking |
-| `coach/sync.py` | data sync with the `data` branch (setup, pull, push, wait for AI jobs) |
+| `coach/sync.py` | data sync with the `data/` repo (setup, pull, push, wait for AI jobs) |
 | `coach/solvedac.py` | solved.ac API v4 client |
 | `coach/static/index.html` | **Single-file UI** (HTML+CSS+JS; Monaco, Codicons and fonts from CDNs). Keep it a single file. |
 | `docs/` | `server.md`, `ui.md` (see top) |
-| `data/` | all user state (JSON + code files), a worktree of the `data` branch; `cache/` and `solvedac.json` are git-ignored there |
+| `data/` | all user state (JSON + code files), its own git repo when connected; `cache/` and `solvedac.json` are git-ignored there |
 
 ## Data model (`data/`, full schemas in docs/server.md)
 - `settings.json`: exam name/date (optional), BOJ `handle`, `language` (`cpp`/`c`/`py`/`java`), `ai` (`claude`/`gemini`/`codex`).

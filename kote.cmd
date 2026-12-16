@@ -1,5 +1,5 @@
 @echo off
-rem Kote Coach on Windows: kote [up|stop|restart|sync|setup|status|log|dev] [port]
+rem Kote Coach on Windows: kote [up|stop|restart|sync|status|log|dev] [port], kote setup <repo url>
 setlocal
 where py >nul 2>nul
 if %errorlevel%==0 (

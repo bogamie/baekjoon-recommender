@@ -15,7 +15,7 @@
   open      open the browser
   dev       run in the foreground (Ctrl+C to stop)
   sync      sync data only
-  setup     mount data/ in a fresh clone
+  setup URL connect data/ to your own private repository (records stay local until then)
 """
 import os
 import subprocess
@@ -64,8 +64,8 @@ def running():
     return pid if alive(pid) else None
 
 
-def sync(cmd):
-    return subprocess.run([sys.executable, str(SYNC), cmd], cwd=ROOT, env=ENV).returncode
+def sync(cmd, *args):
+    return subprocess.run([sys.executable, str(SYNC), cmd, *args], cwd=ROOT, env=ENV).returncode
 
 
 def start(port):
@@ -170,6 +170,8 @@ def main():
         f.reconfigure(errors="replace")
     args = sys.argv[1:]
     cmd = args[0] if args else "up"
+    if cmd == "setup":
+        return sync("setup", *args[1:2])
     port = int(args[1]) if len(args) > 1 else int(os.environ.get("PORT") or 8765)
     if cmd == "up":
         sync("pull")
@@ -178,7 +180,7 @@ def main():
         "start": lambda: start(port), "stop": stop, "halt": halt,
         "restart": lambda: halt() or start(port), "status": lambda: status(port),
         "log": follow_log, "open": lambda: open_browser(port), "dev": lambda: dev(port),
-        "sync": lambda: sync("pull") and 0, "setup": lambda: sync("setup"),
+        "sync": lambda: sync("pull") and 0,
     }
     if cmd not in actions:
         print(__doc__)
