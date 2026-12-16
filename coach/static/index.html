@@ -1877,25 +1877,30 @@ function drawSkill(T) {
   const hero = `<div class="skh"><div class="skhd"><div class="gt" data-tip="지금 수준">${esc(D.global_tier)}</div>
     <div class="fig">${figs.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}${u ? `<div data-tip="solved.ac ${esc(ST.settings.handle)}  ${u.solved_count}문제"><b style="color:${tc(u.tier)}">${esc(u.tier)}</b><span>solved.ac</span></div>` : ''}</div></div>
     <div class="cal"></div></div>`;
-  // practised tracks first; every chart shares one level scale and one round spacing so rows compare
+  // practised tracks first; every chart shares one level scale and one round spacing so rows compare. A row shows
+  // only the last SK_RECENT rounds (the open detail has them all): spacing by the busiest track squeezed ~50 rounds
+  // into touching dots, and it only got worse with more practice
   const tr = [...D.tracks].sort((a, b) => (b.rounds > 0) - (a.rounds > 0) || b.rounds - a.rounds);
-  const lv = tr.flatMap(t => [t.start, t.level, ...t.history.flatMap(h => [h.before, h.after])]);
+  const shown = t => t.history.slice(-SK_RECENT);
+  const lv = tr.flatMap(t => [t.rounds > SK_RECENT ? t.level : t.start, t.level, ...shown(t).flatMap(h => [h.before, h.after])]);
   const lo = Math.min(...lv) - .7, hi = Math.max(...lv) + .7, H = 36;
-  const N = Math.max(8, ...tr.map(t => t.rounds)) + 1;
+  const N = Math.max(8, ...tr.map(t => shown(t).length)) + 1;
   const X = i => i / N * 100, Y = l => +((hi - l) / (hi - lo) * H).toFixed(2);
   const grid = Array.from({length: Math.floor(hi) - Math.ceil(lo) + 1}, (_, i) => Math.ceil(lo) + i).map(l => `<path class="gl" data-y="${Y(l)}"/>`).join('');
   T.paths = [];
   const row = t => {
     const off = !t.rounds, open = !off && T.open === t.track;
-    // an untouched track has no history; its start tier is in the tier column, so its dashed line sits mid-row
-    const pts = [[0, off ? H / 2 : Y(t.start)]];
+    // an untouched track has no history; its start tier is in the tier column, so its dashed line sits mid-row.
+    // A cut row starts at the level before its first shown round
+    const hs = shown(t);
+    const pts = [[0, off ? H / 2 : Y(hs.length < t.rounds ? hs[0].before : t.start)]];
     let marks = '';
-    t.history.forEach((h, i) => {
+    hs.forEach((h, i) => {
       const x = X(i + 1);
       pts.push([x, Y(h.before), 1], [x, Y(h.after)]);  // 1: a marker sits on this corner, keep it sharp
       marks += `<span class="om ${h.outcome}" style="left:${x}%;top:${Y(h.before)}px;--o:${OC[h.outcome]}" tabindex="0" data-act="openq" data-id="${h.id}" data-tip="${esc(roundTip(h))}"><i></i></span>`;
     });
-    pts.push([off ? 100 : X(t.rounds + .5), pts[pts.length - 1][1]]);
+    pts.push([off ? 100 : X(hs.length + .5), pts[pts.length - 1][1]]);
     T.paths.push({k: t.track, sel: `.tk[data-v="${t.track}"] .ch`, pts, r: 3});
     const up = t.need === 1 ? '다음에 쉬움이면 한 단계 올라가요' : `쉬움 2번 연속이면 한 단계 올라가요 (지금 ${t.streak}번)`;
     const nmTip = `${t.name}\n${off ? '아직 안 풀었어요. 이 단계에서 시작해요' : `${t.rounds}문제 풀었어요\n${up}\n눌러서 자세히 보기`}`;
@@ -1911,11 +1916,12 @@ function drawSkill(T) {
       ${open ? trackDetail(T, t) : ''}`;
   };
   w.innerHTML = hero + `<div class="skt">
-    <div class="tk hd"><span>유형</span><span>단계</span><span data-tip="한 칸이 한 문제예요.\n점은 풀 때의 단계, 선은 결과로 바뀐 단계예요.">변화</span><span class="n">풀이</span><span>결과</span><span class="n c6" data-tip="문제당 평균 힌트 단계 (0~3)">힌트</span><span class="n c7" data-tip="맞힌 문제의 평균 시간 / 목표 시간">시간</span></div>
+    <div class="tk hd"><span>유형</span><span>단계</span><span data-tip="최근 ${SK_RECENT}문제예요. 한 칸이 한 문제예요.\n점은 풀 때의 단계, 선은 결과로 바뀐 단계예요.\n줄을 누르면 전체 기록이 보여요.">변화</span><span class="n">풀이</span><span>결과</span><span class="n c6" data-tip="문제당 평균 힌트 단계 (0~3)">힌트</span><span class="n c7" data-tip="맞힌 문제의 평균 시간 / 목표 시간">시간</span></div>
     ${tr.map(row).join('')}</div>
     <div class="lgd">${OUTS.map(o => `<span data-tip="${OUT[o][1]}">${mark(o)}${OUT[o][0]}</span>`).join('')}</div>`;
   fillCal(T); fillCharts(T);
 }
+const SK_RECENT = 20;   // rounds per track row in the 실력 tab
 function roundTip(h) {
   const move = h.after === h.before ? `${LVT(h.before)} 그대로` : `${LVT(h.before)} → ${LVT(h.after)}`;
   return `${h.id} ${h.title}\n${h.tier}  ${RL[h.result]}  ${h.min}분 / 목표 ${h.target_min}분\n${h.hint ? `힌트 ${h.hint}단계` : '힌트 없음'}${h.peeked ? ', 다른 풀이 봄' : ''}  →  ${OUT[h.outcome][0]}\n단계 ${move}  ·  ${mmdd(h.at)}`;

@@ -757,8 +757,14 @@ def start_level():
         return GLOBAL_START
 
 
-def shown_tier(g, evs):
-    """The global tier, or "" while it is only a default: no round finished and no start level chosen (시작하기)."""
+def shown_tier(g, evs, st):
+    """The student's level as shown ("지금 수준"): the mean level of the practised tracks. The ladder's global level `g`
+    only seeds untouched tracks; every track move shifts it, so after months of practice it sat at the cap (P3) while
+    every track was G5..G2. Before any round it is the start level, and "" while that is only a default (no start
+    level chosen in 시작하기)."""
+    played = [s["level"] for s in st.values() if s["rounds"]]
+    if played:
+        return level_tier(sum(played) / len(played))
     return level_tier(g) if evs or settings().get("start_level") is not None else ""
 
 
@@ -2407,7 +2413,7 @@ def skill_view():
             d = (rd["at"] or "")[:10]
             if d:
                 days[d] = days.get(d, 0) + 1
-    return {"global_tier": shown_tier(g, evs), "tracks": tracks, "days": days, "today": datetime.now().strftime("%Y-%m-%d")}
+    return {"global_tier": shown_tier(g, evs, st), "tracks": tracks, "days": days, "today": datetime.now().strftime("%Y-%m-%d")}
 
 
 def state_view():
@@ -2445,7 +2451,7 @@ def state_view():
             "running": [int(k) for k, v in sessions.items() if v.get("running")],
             "next": next_pick(queue, pl["groups"], active, evs, cat), "ladder": ladder_view(st, g),
             "upcoming": upcoming(queue, pl["groups"], active, evs, cat),
-            "global_tier": shown_tier(g, evs),
+            "global_tier": shown_tier(g, evs, st),
             "stats": compute_stats(rec_list), "langs": lang_view(), "ais": ai_view(), "results": RESULTS, "sync": sync,
             "os": host_os(), "start": {"suggest": suggest_level(sync["user"]), "min": LEVEL_MIN, "max": START_MAX},
             "overall": {**ov, "md": ov_md.read_text(encoding="utf-8") if ov_md.exists() else ""}}
