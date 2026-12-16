@@ -42,8 +42,13 @@ def get(data_dir: Path, path: str, params=None, retries=2):
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", errors="replace")
         if e.code == 429 and retries > 0:
-            time.sleep(min(int(e.headers.get("Retry-After") or 2), 30))
-            return get(data_dir, path, params, retries - 1)
+            try:
+                wait = float(e.headers.get("Retry-After") or 2)
+            except ValueError:   # an HTTP date is allowed too
+                wait = 2
+            if wait <= 30:
+                time.sleep(max(wait, 0))
+                return get(data_dir, path, params, retries - 1)
         try:
             err = json.loads(body).get("error", {})
             msg = err.get("message") or err.get("code") if isinstance(err, dict) else str(err)

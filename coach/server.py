@@ -217,7 +217,47 @@ def session_view(pid):
 
 
 # ---------------------------------------------------------------- code runner
-def run_code(lang, code, stdin, timeout=5):
+RUN_OUT_MAX = 4 << 20    # bytes per stream; an endless print loop would otherwise fill memory
+RUN_SHOW = 20000         # characters of stdout sent back to the UI
+# Linux/macOS: raise the stack like BOJ does (deep recursion); fall back to the hard limit (macOS caps it)
+POSIX_STACK = 'ulimit -s 262144 2>/dev/null || ulimit -s "$(ulimit -H -s)" 2>/dev/null; exec "$@"'
+
+
+def run_program(cmd, stdin, timeout, cwd, env):
+    """Run with stdout/stderr going to files, killing the process on timeout or too much output."""
+    if not WIN:
+        cmd = ["sh", "-c", POSIX_STACK, "sh", *cmd]
+    fin, fout, ferr = (Path(cwd) / n for n in ("in.txt", "out.txt", "err.txt"))
+    fin.write_text(stdin or "", encoding="utf-8", newline="\n")
+    flags = subprocess.CREATE_NO_WINDOW if WIN else 0
+    with open(fin, "rb") as i, open(fout, "wb") as o, open(ferr, "wb") as e:
+        t0 = time.perf_counter()
+        p = subprocess.Popen(cmd, stdin=i, stdout=o, stderr=e, cwd=cwd, env=env, creationflags=flags)
+        done, why = threading.Event(), []
+
+        def watch():
+            while not done.wait(0.02):
+                if time.perf_counter() - t0 > timeout:
+                    why.append("timeout")
+                elif max(fout.stat().st_size, ferr.stat().st_size) > RUN_OUT_MAX:
+                    why.append("overflow")
+                else:
+                    continue
+                p.kill()
+                return
+        threading.Thread(target=watch, daemon=True).start()
+        code = p.wait()
+        ms = int((time.perf_counter() - t0) * 1000)
+        done.set()
+
+    def read(f):
+        with open(f, "rb") as h:
+            return h.read(RUN_OUT_MAX).decode("utf-8", "replace")
+    return code, ms, (why[0] if why else None), read(fout), read(ferr)
+
+
+def run_code(lang, code, stdin, timeout=5, expected=None):
+    """Compile and run on stdin. stdout comes back whole (up to RUN_OUT_MAX); `same` compares it with expected."""
     if lang not in LANGS:
         return {"ok": False, "stage": "setup", "stderr": f"지원하지 않는 언어: {lang}"}
     # utf-8 everywhere: Windows would otherwise use its ANSI code page (cp949) for pipes
@@ -225,9 +265,10 @@ def run_code(lang, code, stdin, timeout=5):
     with tempfile.TemporaryDirectory(prefix="coach-run-", ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
         exe = str(tmp / ("a.exe" if WIN else "a.out"))
-        # Windows gives a program a 1 MB stack; BOJ-style deep recursion needs more
+        # Windows gives a program a 1 MB stack; BOJ-style deep recursion needs more (POSIX: see POSIX_STACK)
         stack = ["-Wl,--stack,268435456"] if WIN else []
         env = None
+        c, limit = None, 0
         try:
             if lang in ("cpp", "c"):
                 tool = shutil.which("g++" if lang == "cpp" else "gcc")
@@ -237,32 +278,38 @@ def run_code(lang, code, stdin, timeout=5):
                 src = tmp / f"main.{lang}"
                 src.write_text(code, encoding="utf-8", newline="\n")
                 std = ["-std=c++17"] if lang == "cpp" else ["-std=c11"]
+                limit = 30
                 c = subprocess.run([tool, "-O2", *std, "-o", exe, str(src), *([] if lang == "cpp" else ["-lm"]), *stack],
-                                   timeout=30, **io)
+                                   timeout=limit, **io)
                 cmd = [exe]
             elif lang == "java":
                 if not shutil.which("javac"):
                     return {"ok": False, "stage": "setup", "stderr": "javac를 찾을 수 없어요. JDK를 설치하고 PATH에 넣어 주세요."}
                 src = tmp / "Main.java"
                 src.write_text(code, encoding="utf-8", newline="\n")
-                c = subprocess.run(["javac", "-encoding", "UTF-8", str(src)], timeout=60, **io)
+                limit = 60
+                c = subprocess.run(["javac", "-encoding", "UTF-8", str(src)], timeout=limit, **io)
                 cmd = ["java", "-Xss256m", "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8",
                        "-Dstderr.encoding=UTF-8", "-cp", str(tmp), "Main"]
             else:
                 src = tmp / "main.py"
                 src.write_text(code, encoding="utf-8", newline="\n")
-                c = None
                 cmd = [sys.executable, str(src)]
                 env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
-            if c is not None and c.returncode != 0:
-                return {"ok": False, "stage": "compile", "stderr": c.stderr[-8000:]}
-            t0 = time.perf_counter()
-            r = subprocess.run(cmd, input=stdin, timeout=timeout, cwd=tmp, env=env, **io)
-            ms = int((time.perf_counter() - t0) * 1000)
-            return {"ok": r.returncode == 0, "stage": "run", "exit": r.returncode, "ms": ms,
-                    "stdout": r.stdout[-20000:], "stderr": r.stderr[-8000:]}
         except subprocess.TimeoutExpired:
+            return {"ok": False, "stage": "compile", "stderr": f"컴파일 시간 초과 ({limit}초)", "compile_timeout": True}
+        if c is not None and c.returncode != 0:
+            return {"ok": False, "stage": "compile", "stderr": c.stderr[-8000:]}
+        rc, ms, why, out, err = run_program(cmd, stdin, timeout, tmp, env)
+        if why == "timeout":
             return {"ok": False, "stage": "run", "stderr": f"시간 초과 ({timeout}초)", "timeout": True}
+        if why == "overflow":
+            return {"ok": False, "stage": "run", "overflow": True,
+                    "stderr": f"출력이 너무 많아서 멈췄어요 ({RUN_OUT_MAX >> 20}MB 넘음). 무한 루프 안에서 출력하고 있지 않은지 보세요."}
+        res = {"ok": rc == 0, "stage": "run", "exit": rc, "ms": ms, "stdout": out, "stderr": err[-8000:]}
+        if expected is not None and expected.strip():
+            res["same"] = norm_out(out) == norm_out(expected)
+        return res
 
 
 # ---------------------------------------------------------------- AI coach (claude -p, gemini, codex)
@@ -333,7 +380,8 @@ def claude_stream(exe, prompt, timeout, live):
         late.append(1)
         p.kill()
 
-    threading.Thread(target=lambda: err.append(p.stderr.read()), daemon=True).start()
+    reader = threading.Thread(target=lambda: err.append(p.stderr.read()), daemon=True)
+    reader.start()
     threading.Thread(target=feed, daemon=True).start()
     timer = threading.Timer(timeout, stop)
     timer.start()
@@ -355,6 +403,7 @@ def claude_stream(exe, prompt, timeout, live):
             elif ev.get("type") == "result":
                 final, failed = ev.get("result"), bool(ev.get("is_error"))
         p.wait()
+        reader.join(2)
     finally:
         timer.cancel()
         if p.poll() is None:
@@ -363,7 +412,8 @@ def claude_stream(exe, prompt, timeout, live):
         raise subprocess.TimeoutExpired(cmd[:2], timeout)
     text = final if isinstance(final, str) and final.strip() else "".join(parts)
     if failed or p.returncode != 0 or not text.strip():
-        raise RuntimeError((text if failed else "".join(err) or text or "Claude Code 실행 실패").strip()[-2000:])
+        msg = (text if failed else "") or "".join(err) or text or "Claude Code 실행 실패"
+        raise RuntimeError(msg.strip()[-2000:])
     return text.strip()
 
 
@@ -448,8 +498,7 @@ REC_TAGS = ("impl sim bfs dfs backtrack brute dp greedy binary_search parametric
             "dijkstra shortest_path dsu toposort string parse sort deque stack queue ds pq hashset "
             "graph_traversal grid_graph flood_fill tree mst bitmask math combinatorics knapsack").split()
 TIER_RE = re.compile(r"^[bsgpdr][1-5]$")
-GROUP_NOTES = {"AI 추천": "방금 푼 문제의 피드백으로 코치가 고른 문제예요. 위에 있을수록 최근 추천이에요.",
-               "약점 보완": "코치 총평에서 약점을 메우려고 고른 문제예요."}
+GROUP_NOTES = {"약점 보완": "코치 총평에서 약점을 메우려고 고른 문제예요."}
 
 
 def parse_next(text):
@@ -462,15 +511,22 @@ def parse_next(text):
         return text, []
     body = text[: text.rfind("```json")].rstrip()
     nxt = []
-    for kind, item in [("next", x) for x in (data.get("next") or [])[:5]] + [("review", x) for x in (data.get("review") or [])[:1]]:
+    if not isinstance(data, dict):
+        return body, []
+
+    def items(v):
+        return v if isinstance(v, list) else [v] if isinstance(v, dict) else []
+    for kind, item in [("next", x) for x in items(data.get("next"))[:5]] + [("review", x) for x in items(data.get("review"))[:1]]:
         if not isinstance(item, dict):
             continue
+        tags = item.get("tags") or []
+        tags = re.split(r"[\s,]+", tags) if isinstance(tags, str) else tags if isinstance(tags, list) else []
         try:
             pid = int(item["id"]) if item.get("id") else None
         except (ValueError, TypeError):
             pid = None
         nxt.append({"id": pid, "title": str(item.get("title") or ""),
-                    "tags": [str(t).strip().lower().lstrip("#") for t in (item.get("tags") or []) if str(t).strip()],
+                    "tags": [str(t).strip().lower().lstrip("#") for t in tags if str(t).strip()],
                     "tier_min": str(item.get("tier_min") or "").lower(), "tier_max": str(item.get("tier_max") or "").lower(),
                     "tier": str(item.get("tier") or ""), "topic": str(item.get("topic") or ""),
                     "reason": str(item.get("reason") or ""), "kind": kind})
@@ -554,7 +610,7 @@ def resolve_recs(items):
     return out, notes
 
 
-def add_to_plan(items, group="AI 추천", by="claude", front=False, extra=None):
+def add_to_plan(items, group, by="claude", front=False, extra=None):
     """items를 계획에 넣는다. front=True면 묶음과 문제를 맨 앞에 둬서 바로 다음 문제가 되게 한다.
     이미 계획에 있고 아직 안 푼 문제는 맨 앞으로 옮긴다."""
     with LOCK:
@@ -567,8 +623,8 @@ def add_to_plan(items, group="AI 추천", by="claude", front=False, extra=None):
             if pid in done or pid in added:
                 continue
             old = next((q for q in pl["queue"] if q["id"] == pid), None)
-            if old and not front:
-                continue
+            if old and (not front or old.get("retry_stage") or old.get("retry_after")):
+                continue   # a review keeps its place, date and stage
             if old:
                 pl["queue"].remove(old)
             key = str(pid)
@@ -849,6 +905,7 @@ def queue_status():
 def pending_items(pl, groups=None):
     """Unsolved, not waiting for a retry date, outside optional groups."""
     st, before = queue_status()
+    before -= {r["id"] for r in all_records() if r.get("attempts")}
     opt = {g["name"] for g in pl["groups"] if g.get("optional") or g["name"] == "예비 문제"}
     return [q for q in pl["queue"] if st.get(q["id"], "todo") == "todo" and q["id"] not in before
             and q["group"] not in opt and not waiting(q) and (groups is None or q["group"] in groups)]
@@ -919,7 +976,7 @@ def schedule_original(pid, at_iso, stage, why):
     return due
 
 
-def review_resolved(orig, evs, cat):
+def review_resolved(orig, evs, cat, skip=()):
     """The round that made the review of `orig` unnecessary, or None: after the original's last hard stop
     (give-up, hint 3, peeking), an easy solve of another problem in the same track at most one level below it,
     with no new hard stop in that track since."""
@@ -930,9 +987,9 @@ def review_resolved(orig, evs, cat):
         return None
     since = ([e for e in mine if needs_retry(e)] or mine)[-1]["at"]
     lv = info.get("level") or tier_to_level(info.get("tier"))
-    rel = [e for e in evs if e["id"] != orig and e["track"] == track and e["at"] > since and e["plevel"] >= lv - 1]
-    easy = [e for e in rel if e["outcome"] == "easy"]
-    if not easy or any(needs_retry(e) for e in rel if e["at"] > easy[-1]["at"]):
+    other = [e for e in evs if e["id"] != orig and e["id"] not in skip and e["track"] == track and e["at"] > since]
+    easy = [e for e in other if e["outcome"] == "easy" and e["plevel"] >= lv - 1]
+    if not easy or any(needs_retry(e) for e in other if e["at"] > easy[-1]["at"]):
         return None
     tags = set(info.get("tags") or [])   # name the most similar of those solves
     return max(reversed(easy), key=lambda e: len(tags & set(cat.get(str(e["id"]), {}).get("tags") or [])))
@@ -962,7 +1019,10 @@ def cancel_resolved_reviews():
                 if not (q.get("retry_after") or reopened):
                     continue
                 orig = q["id"]
-            e = orig and review_resolved(orig, evs, cat)
+            # solving the review's own similar problem easily is the plan working (stage 2 comes next), not a
+            # reason to cancel it
+            mine = {x["id"] for x in pl["queue"] if x.get("retry_of") == orig}
+            e = orig and review_resolved(orig, evs, cat, mine)
             if not e:
                 continue
             if stage == 1:
@@ -985,12 +1045,18 @@ def cancel_resolved_reviews():
             title = cat.get(str(e["id"]), {}).get("title", "")
             r["review_cancelled"] = {"at": now_iso(), "by": e["id"], "review": q["id"] if q["id"] != orig else None}
             write_json(rec_dir(orig) / "meta.json", r)
+            r["review_cancelled"]["note"] = cancel_note(r["review_cancelled"], orig, title)
+            write_json(rec_dir(orig) / "meta.json", r)
             fb = rec_dir(orig) / "feedback.md"
-            if fb.exists() and r.get("feedback_status") != "running":
-                what = f"비슷한 문제 {q['id']}번으로 하려던 복습" if q["id"] != orig else "이 문제를 다시 푸는 복습"
+            if fb.exists() and r.get("feedback_status") != "running":   # a running feedback adds it (step_note)
                 with fb.open("a", encoding="utf-8", newline="\n") as f:
-                    who = obj(f"{e['id']} {title}".strip())
-                    f.write(f"\n\n> 복습 취소 ({md(now_iso()[:10])}): 그 뒤 {who} 힌트 없이 목표 시간 안에 풀어서, {what}은 하지 않아요.")
+                    f.write("\n\n" + r["review_cancelled"]["note"])
+
+
+def cancel_note(c, orig, title):
+    what = f"비슷한 문제 {c['review']}번으로 하려던 복습" if c.get("review") else "이 문제를 다시 푸는 복습"
+    who = obj(f"{c['by']} {title}".strip())
+    return f"> 복습 취소 ({md(c['at'][:10])}): 그 뒤 {who} 힌트 없이 목표 시간 안에 풀어서, {what}은 하지 않아요."
 
 
 def apply_due_retries():
@@ -1031,6 +1097,15 @@ def rotation_pick(st, g, last_track=None):
     return None
 
 
+def end_review(pid):
+    """The original's review is over: a later give-up starts again from a similar problem (stage 1)."""
+    with LOCK:
+        pl = plan()
+        q = next((x for x in pl["queue"] if x["id"] == pid), None)
+        if q and not q.get("retry_after") and q.pop("retry_stage", None) is not None:
+            write_json(DATA / "plan.json", pl)
+
+
 def set_step(pid, step):
     with LOCK:
         r = record(pid)
@@ -1057,7 +1132,7 @@ def ladder_step(pid, rnd):
                      "range": [clamp_level(lv + lo), clamp_level(lv + hi)], "action": action,
                      "reason": step_reason(e, action), "pick": "none"})
         q = next((x for x in plan()["queue"] if x["id"] == pid), None) or {}
-        if q.get("retry_of"):
+        if q.get("retry_of") and rnd == 0:
             # the similar problem is done: the original comes back next
             orig = q["retry_of"]
             step["retry_of"] = orig
@@ -1068,6 +1143,8 @@ def ladder_step(pid, rnd):
                 step["review"] = {"due": retry_due(e["at"]), "level": e["plevel"] or lv, "status": "pending"}
             elif stage < RETRY_MAX_STAGE:
                 step["retry_after"] = schedule_original(pid, e["at"], stage + 1, "다시 풀어도 막혀서 같은 간격으로 한 번 더 풀어요.")
+        elif q.get("retry_stage", 0) >= 2:
+            end_review(pid)
         if action:
             if len(pending_items(plan(), {REC_GROUP, "약점 보완"})) >= PENDING_REC_CAP:
                 step["pick"] = "skipped"
@@ -1146,20 +1223,26 @@ def pick_next(pid, items):
             names = solvedac.tag_names(DATA)
             lo, hi = step["range"]
             if it and it["id"]:
-                chosen, why = verify_pick(it, step, names)
+                try:
+                    chosen, why = verify_pick(it, step, names)
+                except solvedac.SolvedAcError as e:
+                    chosen, why = None, f"코치가 고른 {it['id']}번을 확인하지 못해서 조건으로 다시 찾았어요 ({e})."
                 notes += [why] if why else []
-            if not chosen and it and set(it["tags"]) & set(TRACK[step["track"]]["tags"]):
-                q = {"tags": [t for t in it["tags"] if t in REC_TAGS][:3], "tier_min": level_tier(lo).lower(),
-                     "tier_max": level_tier(hi).lower(), "topic": step["track_name"], "reason": ""}
-                found, why = search_rec(q, names, taken_ids(), settings()["handle"])
-                if found:
-                    chosen = {**found, "track": step["track"]}
-                elif why:
-                    notes.append(why)
-            if not chosen:
-                chosen = find_problem(step["track"], step["level"], like=pid)
-            if not chosen:
-                notes.append(f"{step['track_name']} {step['after']} 근처에서 안 푼 문제를 찾지 못했어요.")
+            try:
+                if not chosen and it and set(it["tags"]) & set(TRACK[step["track"]]["tags"]):
+                    q = {"tags": [t for t in it["tags"] if t in REC_TAGS][:3], "tier_min": level_tier(lo).lower(),
+                         "tier_max": level_tier(hi).lower(), "topic": step["track_name"], "reason": ""}
+                    found, why = search_rec(q, names, taken_ids(), settings()["handle"])
+                    if found:
+                        chosen = {**found, "track": step["track"]}
+                    elif why:
+                        notes.append(why)
+                if not chosen:
+                    chosen = find_problem(step["track"], step["level"], like=pid)
+                if not chosen:
+                    notes.append(f"{step['track_name']} {step['after']} 근처에서 안 푼 문제를 찾지 못했어요.")
+            except solvedac.SolvedAcError as e:
+                notes.append(f"solved.ac 오류로 새 문제를 찾지 못했어요 ({e}).")
         if chosen:
             chosen["reason"] = SHOWN_REASON[step["action"]]
             chosen["why"] = (it or {}).get("reason") or step["reason"]
@@ -1169,9 +1252,13 @@ def pick_next(pid, items):
                                       "by": "coach" if chosen.get("source") == "ai" else "search", "wait": wait})
         step["notes"] = step.get("notes", []) + notes
         step["pick"] = "done"
+        set_step(pid, step)   # saved now, so a later failure can't make a re-request pick again
     rv = step.get("review")
     if rv and rv.get("status") == "pending":
-        item, rnotes = pick_review(pid, step, rv, [x for x in items if x.get("kind") == "review"]) if keys else (None, [])
+        try:
+            item, rnotes = pick_review(pid, step, rv, [x for x in items if x.get("kind") == "review"]) if keys else (None, [])
+        except solvedac.SolvedAcError as e:
+            item, rnotes = None, [f"solved.ac 오류로 복습 문제를 찾지 못했어요 ({e})."]
         step["notes"] = step.get("notes", []) + rnotes
         if item:
             info = problem_info(pid)
@@ -1189,7 +1276,11 @@ def pick_next(pid, items):
             step["retry_after"] = schedule_original(pid, step["at"], 2, "비슷한 문제를 못 찾아서 원래 문제를 다시 풀어요.")
     if keys and not pending_items(plan()):
         st, g = compute_ladder(ladder_events())
-        item = rotation_pick(st, g, step.get("track"))
+        try:
+            item = rotation_pick(st, g, step.get("track"))
+        except solvedac.SolvedAcError as e:
+            item = None
+            step["notes"] = step.get("notes", []) + [f"solved.ac 오류로 계획을 채우지 못했어요 ({e})."]
         if item and add_to_plan([item], group=REC_GROUP, by="ladder", front=False):
             step.setdefault("added", []).append({"id": item["id"], "title": item["title"], "tier": item["tier"],
                                                  "by": "search", "rotation": True})
@@ -1271,8 +1362,10 @@ def upcoming(queue, groups, active, events, limit=80):
         x = next((y for y in q if y["id"] == pid), None)
         if x:
             x["status"] = "done"
-        evs.append({"id": pid, "track": problem_track(pid, cat.get(str(pid), {})), "outcome": "ok",
-                    "at": (t + timedelta(seconds=k + 1)).isoformat(timespec="seconds")})
+        track = problem_track(pid, cat.get(str(pid), {}))
+        if track:
+            evs.append({"id": pid, "track": track, "outcome": "ok",
+                        "at": (t + timedelta(seconds=k + 1)).isoformat(timespec="seconds")})
     return order
 
 
@@ -1370,7 +1463,11 @@ def step_note(r):
     if s.get("retry_of"):
         lines.append(f"> 원래 문제 {s['retry_of']}번은 {md(s['original_after'])}부터 다시 풀기에 올라와요.")
     lines += [f"> {n}" for n in s.get("notes", [])]
-    return "\n\n" + "\n>\n".join(lines)
+    out = "\n\n" + "\n>\n".join(lines)
+    c = r.get("review_cancelled")
+    if c and c.get("note") and c["at"] >= s.get("at", ""):
+        out += "\n\n" + c["note"]
+    return out
 
 
 def clamp_rec(it, st):
@@ -1618,8 +1715,14 @@ def current_hints(r):
     return [h for h in r.get("hints") or [] if h.get("round", 0) == rd]
 
 
+def last_round_hints(r):
+    """Hints of the latest finished round (or of the round in progress when none is finished)."""
+    rd = max(hint_round(r) - 1, 0) if r.get("status") == "done" else hint_round(r)
+    return [h for h in r.get("hints") or [] if h.get("round", 0) == rd]
+
+
 def hint_summary(r):
-    hs = r.get("hints") or []
+    hs = last_round_hints(r)
     if not hs:
         return ""
     first = min(h["elapsed_sec"] for h in hs)
@@ -1627,10 +1730,12 @@ def hint_summary(r):
 
 
 def hint_lines(r):
-    hs = r.get("hints") or []
+    hs = last_round_hints(r)
+    older = len(r.get("hints") or []) - len(hs)
+    note = f" (이전 라운드에 받은 힌트 {older}개는 빼고)" if older else ""
     if not hs:
-        return "앱 힌트: 받지 않음"
-    out = ["앱에서 받은 힌트 (1=접근 방향, 2=핵심 아이디어, 3=의사코드):"]
+        return f"앱 힌트: 이번 라운드에는 받지 않음{note}"
+    out = [f"이번 라운드에 앱에서 받은 힌트{note} (1=접근 방향, 2=핵심 아이디어, 3=의사코드):"]
     for h in hs:
         body = " ".join(h["text"].split())
         out.append(f"  - {h['level']}단계 {HINT_LEVELS[h['level']]} @ {h['elapsed_sec'] // 60}분: "
@@ -1668,7 +1773,7 @@ def build_hint_prompt(pid, r, code, lang, level, elapsed):
 형식: 제목 없이 본문만 마크다운으로, 짧게. 마지막 줄은 '먼저 해볼 것:'으로 시작해서 학생이 지금 바로 할 행동 하나를 적어라."""
 
 
-def hint_job(pid, code, lang, level, elapsed):
+def hint_job(pid, code, lang, level, elapsed, rnd):
     d = rec_dir(pid)
     try:
         text = call_ai(build_hint_prompt(pid, record(pid), code, lang, level, elapsed), timeout=240, stream=f"hint:{int(pid)}")
@@ -1679,7 +1784,7 @@ def hint_job(pid, code, lang, level, elapsed):
         r = record(pid)
         if text:
             r.setdefault("hints", []).append({"level": level, "text": text, "at": now_iso(),
-                                              "elapsed_sec": elapsed, "round": hint_round(r), "lang": lang})
+                                              "elapsed_sec": elapsed, "round": rnd, "lang": lang})
         r["hint_status"] = "error" if err else "none"
         r["hint_error"] = err
         write_json(d / "meta.json", r)
@@ -1698,7 +1803,8 @@ def act_hint(body):
         r["hint_status"] = "running"
         r["hint_error"] = ""
         write_json(rec_dir(pid) / "meta.json", r)
-    threading.Thread(target=hint_job, args=(pid, body.get("code", ""), body.get("lang", "cpp"), level, elapsed),
+        rnd = hint_round(r)
+    threading.Thread(target=hint_job, args=(pid, body.get("code", ""), body.get("lang", "cpp"), level, elapsed, rnd),
                      daemon=True).start()
     return {"ok": True, "status": "running", "level": level}
 
@@ -1724,6 +1830,8 @@ def parse_solution(text):
         meta = json.loads(meta_raw) if meta_raw else {}
     except json.JSONDecodeError:
         meta = {}
+    if not isinstance(meta, dict):
+        meta = {}
     lines, marks = [], {}
     for i, line in enumerate(raw.rstrip("\n").split("\n"), 1):
         m = MARK_RE.search(line)
@@ -1735,7 +1843,8 @@ def parse_solution(text):
     for k, nt in enumerate(meta.get("notes") or [], 1):
         if not isinstance(nt, dict):
             continue
-        n = int(nt.get("n") or k)
+        m = re.search(r"\d+", str(nt.get("n") or ""))
+        n = int(m.group()) if m else k
         notes.append({"n": n, "title": str(nt.get("title") or "").strip(), "text": str(nt.get("text") or "").strip(),
                       "lines": marks.get(n, [])})
     return {"raw": raw, "code": "\n".join(lines) + "\n", "notes": notes,
@@ -1749,10 +1858,14 @@ def check_solution(sol, lang, example):
     r = run_code(lang, sol["code"], example["input"])
     if r.get("stage") == "setup":
         return {"status": "none", "detail": f"실행해 보지 못했어요: {r.get('stderr', '')}"}
+    if r.get("compile_timeout"):
+        return {"status": "none", "detail": f"실행해 보지 못했어요: {r['stderr']}"}
     if r.get("stage") == "compile":
         return {"status": "fail", "detail": "컴파일 에러:\n" + r["stderr"][-1500:]}
     if r.get("timeout"):
         return {"status": "fail", "detail": "예제에서 시간 초과(5초)"}
+    if r.get("overflow"):
+        return {"status": "fail", "detail": "예제에서 출력이 끝나지 않았어요 (출력 초과)"}
     if not r.get("ok"):
         return {"status": "fail", "detail": f"런타임 에러 (exit {r.get('exit')}):\n{r.get('stderr', '')[-1500:]}"}
     if norm_out(r["stdout"]) != norm_out(example["expected"]):
@@ -2053,9 +2166,15 @@ def sync_view():
             "user": c.get("user"), "solved_count": len(c.get("ids", [])), "solved_at": c.get("at")}
 
 
+SYNC_AGAIN = {}   # a sync asked for while one runs: merged kwargs, run when it ends
+
+
 def sync_job(refresh_all=False, with_user=True):
     """계획·기록에 있는 문제 정보를 채우고, 핸들이 있으면 맞힌 문제 목록을 받아온다."""
     if not SYNC_LOCK.acquire(blocking=False):
+        with LOCK:
+            SYNC_AGAIN["refresh_all"] = SYNC_AGAIN.get("refresh_all", False) or refresh_all
+            SYNC_AGAIN["with_user"] = SYNC_AGAIN.get("with_user", False) or with_user
         return
     try:
         write_json(SYNC_PATH, {"status": "running", "at": now_iso()})
@@ -2097,6 +2216,11 @@ def sync_job(refresh_all=False, with_user=True):
         write_json(SYNC_PATH, {"status": "error", "error": str(e), "at": now_iso()})
     finally:
         SYNC_LOCK.release()
+    with LOCK:
+        again = dict(SYNC_AGAIN)
+        SYNC_AGAIN.clear()
+    if again:
+        sync_job(**again)
 
 
 def start_sync(**kw):
@@ -2126,7 +2250,8 @@ def compute_stats():
             continue
         for a in r["attempts"]:
             results[a["result"]] = results.get(a["result"], 0) + 1
-        last = r["attempts"][-1]
+        finals = [a for a in r["attempts"] if a["result"] in FINAL_RESULTS]
+        last = finals[-1] if finals else r["attempts"][-1]
         t = r.get("topic") or "기타"
         v = by_topic.setdefault(t, {"tried": 0, "ac": 0, "sec": 0})
         v["tried"] += 1
@@ -2212,6 +2337,7 @@ def state_view():
     evs = ladder_events()
     st, g = compute_ladder(evs)
     return {"settings": settings(), "groups": pl["groups"], "queue": queue, "active": active,
+            "running": [int(k) for k, v in sessions.items() if v.get("running")],
             "next": next_pick(queue, pl["groups"], active, evs), "ladder": ladder_view(st, g),
             "upcoming": upcoming(queue, pl["groups"], active, evs),
             "global_tier": level_tier(g),
@@ -2250,6 +2376,11 @@ def act_finish(body):
         r = ensure_record(pid)
         d = rec_dir(pid)
         s = read_json(session_path(pid), None)
+        if r.get("status") == "done":
+            # a double click would add a 0-second round and overwrite the last round's next_step
+            raise ValueError("이미 끝난 문제예요. 다시 풀려면 다시 풀기를 누르세요")
+        if result in FINAL_RESULTS and r.get("hint_status") == "running":
+            raise ValueError("힌트를 받는 중이에요. 힌트가 나온 뒤에 기록하세요")
         elapsed = session_elapsed(s) if s else int(body.get("elapsed", 0))
         n = len(r["attempts"]) + 1
         code_file = f"attempt_{n}.{LANGS.get(lang, {'ext': 'txt'})['ext']}"
@@ -2286,8 +2417,15 @@ def act_retry(body):
     pid = int(body["id"])
     with LOCK:
         r = ensure_record(pid)
+        if r.get("feedback_status") == "running":
+            # the next verdict would overwrite next_step before this round's feedback picks its problems
+            raise ValueError("피드백을 다 받은 뒤에 다시 풀 수 있어요")
         r["status"] = "todo"
         write_json(rec_dir(pid) / "meta.json", r)
+        pl = plan()
+        q = next((x for x in pl["queue"] if x["id"] == pid), None)
+        if q and q.pop("retry_after", None):
+            write_json(DATA / "plan.json", pl)
     return start_session(pid)
 
 
@@ -2325,8 +2463,22 @@ class Handler(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         return json.loads(self.rfile.read(n) or b"{}")
 
+    def foreign(self):
+        """Refuse requests a web page could send through the browser: another site POSTing here (CSRF; /api/run
+        compiles and runs what it gets) or a hostname rebound to 127.0.0.1 (DNS rebinding). Binding to 127.0.0.1
+        alone stops neither. curl sends no Origin and is still allowed."""
+        port = self.server.server_address[1]
+        hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        origin = self.headers.get("Origin")
+        if self.headers.get("Host") in hosts and (origin is None or origin.removeprefix("http://") in hosts):
+            return False
+        self.send(403, {"error": "forbidden"})
+        return True
+
     def do_GET(self):
         path = self.path.split("?")[0]
+        if self.foreign():
+            return
         try:
             if path == "/api/state":
                 return self.send(200, state_view())
@@ -2349,6 +2501,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?")[0]
+        if self.foreign():
+            return
         try:
             b = self.body()
             if path == "/api/session/start":
@@ -2371,14 +2525,17 @@ class Handler(BaseHTTPRequestHandler):
                            {k: b.get(k, "") for k in ("code", "lang", "memo", "input", "expected")})
                 return self.send(200, {"ok": True})
             if path == "/api/run":
-                return self.send(200, run_code(b.get("lang", "cpp"), b.get("code", ""), b.get("input", "")))
+                r = run_code(b.get("lang", "cpp"), b.get("code", ""), b.get("input", ""), expected=b.get("expected"))
+                if len(r.get("stdout", "")) > RUN_SHOW:
+                    r["stdout"], r["truncated"] = r["stdout"][:RUN_SHOW], True
+                return self.send(200, r)
             if path == "/api/finish":
                 return self.send(200, act_finish(b))
             if path == "/api/skip":
                 return self.send(200, act_skip(b))
             if path == "/api/retry":
                 act_retry(b)
-                return self.send(200, {"ok": True})
+                return self.send(200, session_view(b["id"]))
             if path == "/api/hint":
                 return self.send(200, act_hint(b))
             if path == "/api/ask":
