@@ -111,28 +111,8 @@ def sync():
 
 
 def running_jobs():
-    jobs = []
-    for meta in (DATA / "records").glob("*/meta.json"):
-        try:
-            r = json.loads(meta.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        for k, name in (("feedback_status", "feedback"), ("solution_status", "model answer"), ("hint_status", "hint")):
-            if r.get(k) == "running":
-                jobs.append(f"{meta.parent.name} {name}")
-        qa = meta.parent / "qa.json"
-        if qa.exists():
-            try:
-                if json.loads(qa.read_text(encoding="utf-8")).get("status") == "running":
-                    jobs.append(f"{meta.parent.name} question")
-            except (OSError, ValueError):
-                pass
-    try:
-        if json.loads((DATA / "coach" / "overall.json").read_text(encoding="utf-8")).get("status") == "running":
-            jobs.append("overall review")
-    except (OSError, ValueError):
-        pass
-    return jobs
+    import server   # the job list lives there; importing it starts nothing
+    return [label for label, _ in server.running_jobs()]
 
 
 def wait():

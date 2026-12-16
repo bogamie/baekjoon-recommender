@@ -114,9 +114,9 @@ def target_minutes(tier):
     return TARGET_MIN.get(tier[0], 40)
 
 
-def problem_info(pid):
+def problem_info(pid, cat=None):
     pid = str(int(pid))
-    info = dict(catalog().get(pid, {}))
+    info = dict((cat if cat is not None else catalog()).get(pid, {}))
     info.setdefault("title", f"{pid}번")
     info.setdefault("tier", "")
     info.setdefault("topic", "")
@@ -126,13 +126,25 @@ def problem_info(pid):
     return info
 
 
+def save_record(pid, r):
+    write_json(rec_dir(pid) / "meta.json", r)
+
+
+def set_job(pid, kind, status, err="", **extra):
+    """An AI job's state in its record: <kind>_status and <kind>_error (kind: feedback, solution, hint)."""
+    with LOCK:
+        r = record(pid)
+        r.update({f"{kind}_status": status, f"{kind}_error": err, **extra})
+        save_record(pid, r)
+
+
 def ensure_record(pid):
     r = record(pid)
     if r is None:
         info = problem_info(pid)
         r = {"id": int(pid), "title": info["title"], "tier": info["tier"], "topic": info["topic"],
              "attempts": [], "status": "todo", "feedback_status": "none", "created_at": now_iso()}
-        write_json(rec_dir(pid) / "meta.json", r)
+        save_record(pid, r)
     return r
 
 
@@ -498,7 +510,18 @@ REC_TAGS = ("impl sim bfs dfs backtrack brute dp greedy binary_search parametric
             "dijkstra shortest_path dsu toposort string parse sort deque stack queue ds pq hashset "
             "graph_traversal grid_graph flood_fill tree mst bitmask math combinatorics knapsack").split()
 TIER_RE = re.compile(r"^[bsgpdr][1-5]$")
-GROUP_NOTES = {"약점 보완": "코치 총평에서 약점을 메우려고 고른 문제예요."}
+# plan groups the server creates on demand; SPARE_GROUP is an older name that still counts as optional
+REC_GROUP, RETRY_GROUP, WEAK_GROUP, SPARE_GROUP = "맞춤 추천", "다시 풀기", "약점 보완", "예비 문제"
+GROUP_NOTES = {
+    REC_GROUP: "푼 결과에 따라 고른 문제예요. 같은 유형이 연달아 나오지 않게 몇 문제 뒤에 올라와요.",
+    RETRY_GROUP: "막혔던 문제의 복습이에요. 먼저 비슷한 문제를, 그다음 원래 문제를 며칠 간격으로 풀어요. 날짜가 되면 올라와요.",
+    WEAK_GROUP: "코치 총평에서 약점을 메우려고 고른 문제예요.",
+}
+
+
+def optional_groups(groups):
+    """Groups solved only after the rest of the plan."""
+    return {g["name"] for g in groups if g.get("optional") or g["name"] == SPARE_GROUP}
 
 
 def parse_next(text):
@@ -693,11 +716,6 @@ BALANCE_WINDOW, BALANCE_CAP = 6, 2     # next problem: a track already in 2 of t
 SUBTYPE_TAGS = {"bfs_dfs": ("grid_graph", "flood_fill"), "backtrack": ("grid_graph",)}   # a review avoids these when the original lacks them
 REVIEW_RANGE = (-1, 1)                 # levels around the original allowed for a review problem the coach picks
 PICK_RANGE = {"up": (0, 1), "same": (-1, 1), "down": (-1, 0)}   # allowed levels around the new level
-REC_GROUP, RETRY_GROUP = "맞춤 추천", "다시 풀기"
-GROUP_NOTES.update({
-    REC_GROUP: "푼 결과에 따라 고른 문제예요. 같은 유형이 연달아 나오지 않게 몇 문제 뒤에 올라와요.",
-    RETRY_GROUP: "막혔던 문제의 복습이에요. 먼저 비슷한 문제를, 그다음 원래 문제를 며칠 간격으로 풀어요. 날짜가 되면 올라와요.",
-})
 OUTCOME_KO = {"easy": "목표 시간 안에 힌트 없이 맞힘", "ok": "맞힘", "struggle": "막히면서 맞힘", "fail": "포기"}
 SHOWN_REASON = {  # shown before solving, so they must not give the technique away
     "up": "잘 풀어서 난이도를 한 단계 올린 문제예요.",
@@ -775,9 +793,9 @@ def needs_retry(rd):
     return rd["result"] == "GIVEUP" or rd["hint_level"] >= 3 or rd["peeked"]
 
 
-def ladder_events():
-    cat, ev = catalog(), []
-    for r in all_records():
+def ladder_events(recs=None, cat=None):
+    cat, ev = cat if cat is not None else catalog(), []
+    for r in recs if recs is not None else all_records():
         info = cat.get(str(r["id"]), {})
         track = problem_track(r["id"], info)
         if not track:
@@ -897,16 +915,12 @@ def waiting(q, today=None):
     return bool(q.get("retry_after")) and q["retry_after"] > (today or datetime.now().strftime("%Y-%m-%d"))
 
 
-def queue_status():
-    """(status by id, solved-before set) as the plan sees them."""
-    return {r["id"]: r.get("status", "todo") for r in all_records()}, solved_before_set()
-
-
 def pending_items(pl, groups=None):
     """Unsolved, not waiting for a retry date, outside optional groups."""
-    st, before = queue_status()
-    before -= {r["id"] for r in all_records() if r.get("attempts")}
-    opt = {g["name"] for g in pl["groups"] if g.get("optional") or g["name"] == "예비 문제"}
+    recs = all_records()
+    st = {r["id"]: r.get("status", "todo") for r in recs}
+    before = solved_before_set() - {r["id"] for r in recs if r.get("attempts")}
+    opt = optional_groups(pl["groups"])
     return [q for q in pl["queue"] if st.get(q["id"], "todo") == "todo" and q["id"] not in before
             and q["group"] not in opt and not waiting(q) and (groups is None or q["group"] in groups)]
 
@@ -933,11 +947,7 @@ def find_problem(track, level, like=None):
     if [tags[0]] not in sets:
         sets.append([tags[0]])
     sets = [x for i, x in enumerate(sets) if x not in sets[:i]]
-    with LOCK:
-        planned = {q["id"] for q in plan()["queue"]}
-        done = {r["id"] for r in all_records() if r.get("attempts") or r.get("status") == "skipped"}
-    exclude = planned | done | solved_before_set()
-    handle = settings()["handle"]
+    exclude, handle = taken_ids(), settings()["handle"]
     for lo, hi in ((level, level), (level - 1, level + 1)):
         for ts in sets:
             it = {"tags": ts, "tier_min": level_tier(lo).lower(), "tier_max": level_tier(hi).lower(),
@@ -1033,7 +1043,7 @@ def cancel_resolved_reviews():
                 q["reason"] = ""
                 if reopened:
                     r["status"] = "done"
-                    write_json(rec_dir(q["id"]) / "meta.json", r)
+                    save_record(q["id"], r)
             cancelled.append((orig, q, e))
         if not cancelled:
             return
@@ -1044,9 +1054,9 @@ def cancel_resolved_reviews():
                 continue
             title = cat.get(str(e["id"]), {}).get("title", "")
             r["review_cancelled"] = {"at": now_iso(), "by": e["id"], "review": q["id"] if q["id"] != orig else None}
-            write_json(rec_dir(orig) / "meta.json", r)
+            save_record(orig, r)
             r["review_cancelled"]["note"] = cancel_note(r["review_cancelled"], orig, title)
-            write_json(rec_dir(orig) / "meta.json", r)
+            save_record(orig, r)
             fb = rec_dir(orig) / "feedback.md"
             if fb.exists() and r.get("feedback_status") != "running":   # a running feedback adds it (step_note)
                 with fb.open("a", encoding="utf-8", newline="\n") as f:
@@ -1071,7 +1081,7 @@ def apply_due_retries():
             r = record(q["id"])
             if r and r.get("status") == "done":
                 r["status"] = "todo"
-                write_json(rec_dir(q["id"]) / "meta.json", r)
+                save_record(q["id"], r)
             del q["retry_after"]
         if due:
             write_json(DATA / "plan.json", pl)
@@ -1110,7 +1120,7 @@ def set_step(pid, step):
     with LOCK:
         r = record(pid)
         r["next_step"] = step
-        write_json(rec_dir(pid) / "meta.json", r)
+        save_record(pid, r)
 
 
 def ladder_step(pid, rnd):
@@ -1146,7 +1156,7 @@ def ladder_step(pid, rnd):
         elif q.get("retry_stage", 0) >= 2:
             end_review(pid)
         if action:
-            if len(pending_items(plan(), {REC_GROUP, "약점 보완"})) >= PENDING_REC_CAP:
+            if len(pending_items(plan(), {REC_GROUP, WEAK_GROUP})) >= PENDING_REC_CAP:
                 step["pick"] = "skipped"
                 step["notes"].append(f"아직 안 푼 추천이 {PENDING_REC_CAP}개 이상이라 새 문제는 넣지 않았어요.")
             else:
@@ -1157,25 +1167,6 @@ def ladder_step(pid, rnd):
     return step
 
 
-def verify_pick(it, step, names):
-    """The coach's id, if it is real, in range, in the track, and new. Returns (item, note)."""
-    pid = it["id"]
-    with LOCK:
-        planned = {q["id"] for q in plan()["queue"]}
-        tried = {r["id"] for r in all_records() if r.get("attempts") or r.get("status") == "skipped"}
-    if pid in planned | tried | solved_before_set():
-        return None, f"코치가 고른 {pid}번은 이미 풀었거나 계획에 있어서 조건으로 다시 찾았어요."
-    info = solvedac.problem(DATA, pid, names)
-    lo, hi = step["range"]
-    if not titles_match(it["title"], info["title"]):
-        return None, f"코치가 고른 {pid}번의 제목({it['title'] or '없음'})이 실제({info['title']})와 달라서 조건으로 다시 찾았어요."
-    if not lo <= (info["level"] or 0) <= hi:
-        return None, f"코치가 고른 {pid}번 {info['title']}의 난이도({info['tier'] or '미분류'})가 지금 단계 범위({level_tier(lo)}~{level_tier(hi)})를 벗어나서 조건으로 다시 찾았어요."
-    if not tag_keys(info["tags"]) & set(TRACK[step["track"]]["tags"]):
-        return None, f"코치가 고른 {pid}번 {info['title']}에는 {step['track_name']} 태그가 없어서 조건으로 다시 찾았어요."
-    return {**it, **info, "id": pid, "source": "ai", "track": step["track"], "topic": step["track_name"]}, None
-
-
 def taken_ids():
     """Problems a new pick may not be: planned, tried or skipped here, or solved before on BOJ."""
     with LOCK:
@@ -1184,27 +1175,51 @@ def taken_ids():
     return planned | tried | solved_before_set()
 
 
-def pick_review(pid, step, rv, items):
-    """The similar problem for a review: the coach's pick if it checks out (same track, within REVIEW_RANGE of
-    the original's level, new), else a search with the coach's tags, else find_problem. Returns (item, notes)."""
-    names = solvedac.tag_names(DATA)
-    lo, hi = (clamp_level(rv["level"] + d) for d in REVIEW_RANGE)
-    it, notes = (items[0] if items else None), []
+def verify_pick(it, track, lo, hi, names):
+    """The coach's id, if it is real, in [lo, hi], in the track, and new. Returns (item, note)."""
+    pid, name = it["id"], TRACK[track]["name"]
+    if pid in taken_ids():
+        return None, f"코치가 고른 {pid}번은 이미 풀었거나 계획에 있어서 조건으로 다시 찾았어요."
+    info = solvedac.problem(DATA, pid, names)
+    if not titles_match(it["title"], info["title"]):
+        return None, f"코치가 고른 {pid}번의 제목({it['title'] or '없음'})이 실제({info['title']})와 달라서 조건으로 다시 찾았어요."
+    if not lo <= (info["level"] or 0) <= hi:
+        return None, f"코치가 고른 {pid}번 {info['title']}의 난이도({info['tier'] or '미분류'})가 지금 단계 범위({level_tier(lo)}~{level_tier(hi)})를 벗어나서 조건으로 다시 찾았어요."
+    if not tag_keys(info["tags"]) & set(TRACK[track]["tags"]):
+        return None, f"코치가 고른 {pid}번 {info['title']}에는 {name} 태그가 없어서 조건으로 다시 찾았어요."
+    return {**it, **info, "id": pid, "source": "ai", "track": track, "topic": name}, None
+
+
+def pick_checked(pid, it, track, lo, hi, level, names, notes):
+    """A problem for `track` within levels [lo, hi]: the coach's pick `it` if verify_pick passes it, else a
+    solved.ac search with the coach's tags, else find_problem near `level` like problem `pid`. Why the coach's
+    pick was dropped goes into `notes`. Returns the item or None; solved.ac errors after the check propagate."""
     if it and it["id"]:
         try:
-            chosen, why = verify_pick(it, {"range": [lo, hi], "track": step["track"], "track_name": step["track_name"]}, names)
+            chosen, why = verify_pick(it, track, lo, hi, names)
         except solvedac.SolvedAcError as e:
-            chosen, why = None, f"코치가 고른 {it['id']}번을 확인하지 못했어요 ({e})."
+            chosen, why = None, f"코치가 고른 {it['id']}번을 확인하지 못해서 조건으로 다시 찾았어요 ({e})."
         if chosen:
-            return chosen, notes
-        notes.append(f"복습 문제: {why}")
-    if it and set(it["tags"]) & set(TRACK[step["track"]]["tags"]):
+            return chosen
+        notes.append(why)
+    if it and set(it["tags"]) & set(TRACK[track]["tags"]):
         q = {"tags": [t for t in it["tags"] if t in REC_TAGS][:3], "tier_min": level_tier(lo).lower(),
-             "tier_max": level_tier(hi).lower(), "topic": step["track_name"], "reason": ""}
-        found, _ = search_rec(q, names, taken_ids(), settings()["handle"])
+             "tier_max": level_tier(hi).lower(), "topic": TRACK[track]["name"], "reason": ""}
+        found, why = search_rec(q, names, taken_ids(), settings()["handle"])
         if found:
-            return {**found, "track": step["track"]}, notes
-    return find_problem(step["track"], rv["level"], like=pid), notes
+            return {**found, "track": track}
+        notes.append(why)
+    return find_problem(track, level, like=pid)
+
+
+def pick_review(pid, step, rv, items):
+    """The similar problem for a review: same track, within REVIEW_RANGE of the original's level, new.
+    Returns (item, notes)."""
+    lo, hi = (clamp_level(rv["level"] + d) for d in REVIEW_RANGE)
+    notes = []
+    item = pick_checked(pid, items[0] if items else None, step["track"], lo, hi, rv["level"],
+                        solvedac.tag_names(DATA), notes)
+    return item, [f"복습 문제: {n}" for n in notes]
 
 
 def pick_next(pid, items):
@@ -1221,24 +1236,8 @@ def pick_next(pid, items):
             notes.append("solved.ac 키가 없어서 새 문제를 찾지 못했어요.")
         else:
             names = solvedac.tag_names(DATA)
-            lo, hi = step["range"]
-            if it and it["id"]:
-                try:
-                    chosen, why = verify_pick(it, step, names)
-                except solvedac.SolvedAcError as e:
-                    chosen, why = None, f"코치가 고른 {it['id']}번을 확인하지 못해서 조건으로 다시 찾았어요 ({e})."
-                notes += [why] if why else []
             try:
-                if not chosen and it and set(it["tags"]) & set(TRACK[step["track"]]["tags"]):
-                    q = {"tags": [t for t in it["tags"] if t in REC_TAGS][:3], "tier_min": level_tier(lo).lower(),
-                         "tier_max": level_tier(hi).lower(), "topic": step["track_name"], "reason": ""}
-                    found, why = search_rec(q, names, taken_ids(), settings()["handle"])
-                    if found:
-                        chosen = {**found, "track": step["track"]}
-                    elif why:
-                        notes.append(why)
-                if not chosen:
-                    chosen = find_problem(step["track"], step["level"], like=pid)
+                chosen = pick_checked(pid, it, step["track"], *step["range"], step["level"], names, notes)
                 if not chosen:
                     notes.append(f"{step['track_name']} {step['after']} 근처에서 안 푼 문제를 찾지 못했어요.")
             except solvedac.SolvedAcError as e:
@@ -1302,7 +1301,7 @@ def refill_plan():
     return {"ok": True, "added": added, "reason": item["why"] if item else "새 문제를 찾지 못했어요"}
 
 
-def next_pick(queue, groups, active, events):
+def next_pick(queue, groups, active, events, cat=None):
     """The problem to solve next: the running one, else the first todo by group order (optional groups last)
     that keeps topics interleaved: not the track just solved, unless that track is new or was just given up
     (a block of at most two), not a track already in BALANCE_CAP of the last BALANCE_WINDOW problems (so reviews
@@ -1315,13 +1314,13 @@ def next_pick(queue, groups, active, events):
     doing = next((x for x in queue if x["status"] == "doing"), None)
     if doing:
         return doing["id"]
-    opt = {g["name"] for g in groups if g.get("optional") or g["name"] == "예비 문제"}
+    opt = optional_groups(groups)
     order = {g["name"]: i for i, g in enumerate(groups)}
     cands = sorted((x for x in queue if x["status"] == "todo" and not x["solved_before"] and not waiting(x)),
                    key=lambda x: (x["group"] in opt, order.get(x["group"], len(order))))
     if not cands:
         return None
-    cat = catalog()
+    cat = cat if cat is not None else catalog()
     last = events[-1] if events else None
     prev = events[-2] if len(events) > 1 else None
     first_use = last and sum(1 for e in events if e["track"] == last["track"]) == 1
@@ -1348,13 +1347,14 @@ def next_pick(queue, groups, active, events):
     return pick["id"]
 
 
-def upcoming(queue, groups, active, events, limit=80):
+def upcoming(queue, groups, active, events, cat=None, limit=80):
     """The predicted order of the plan, for the sidebar: next_pick again and again, as if each pick were solved
     now with an 'ok' round (no level change, no new recommendation). Problems waiting for a date are left out."""
-    q, evs, cat, order = [dict(x) for x in queue], list(events), catalog(), []
+    q, evs, order = [dict(x) for x in queue], list(events), []
+    cat = cat if cat is not None else catalog()
     t = datetime.now()
     for k in range(limit):
-        pid = next_pick(q, groups, active, evs)
+        pid = next_pick(q, groups, active, evs, cat)
         if pid is None or pid in order:
             break
         order.append(pid)
@@ -1524,44 +1524,60 @@ def solved_ac_lines():
             f"- 백준에서 이미 맞힌 문제 (추천 금지): {shown or '(없음)'}")
 
 
+def student_lines(s):
+    return (f"[학생 정보]\n{exam_line(s)}\n"
+            f"- 주 언어: {LANGS.get(s['language'], {}).get('label', s['language'])}  백준 핸들: {s['handle'] or '(미입력)'}\n"
+            f"{solved_ac_lines()}")
+
+
+def problem_line(pid, info, tags=True):
+    tag = f", 태그: {', '.join(info.get('tags') or []) or '?'}" if tags else ""
+    return f"백준 {pid} {info['title']} (티어 {info['tier'] or '?'}, 유형: {info['topic'] or '?'}{tag})"
+
+
+def attempt_codes(pid, r, limit=10000):
+    """The code of the last two attempts as fenced blocks."""
+    out = []
+    for a in r["attempts"][-2:]:
+        try:
+            code = (rec_dir(pid) / a["code_file"]).read_text(encoding="utf-8")
+        except OSError:
+            code = "(코드 없음)"
+        out.append(f"### 학생 시도 #{a['n']} ({a['result']}, {a['elapsed_sec'] // 60}분)\n```{a['lang']}\n{code[:limit]}\n```")
+    return "\n".join(out) or "(시도 코드 없음)"
+
+
+def feedback_text(pid):
+    try:
+        return (rec_dir(pid) / "feedback.md").read_text(encoding="utf-8").strip()[:8000]
+    except OSError:
+        return ""
+
+
 def build_problem_prompt(pid):
     r = record(pid)
     info = problem_info(pid)
-    s = settings()
-    d = rec_dir(pid)
-    att_lines, codes = [], []
+    att_lines = []
     for a in r["attempts"]:
         att_lines.append(f"  #{a['n']} {a['result']} @ {a['elapsed_sec']//60}분{a['elapsed_sec']%60}초 "
                          f"({a['lang']}){' 다른풀이참고' if a.get('hint_used') else ''}"
                          f"{' 앱힌트' + str(a['hints']) + '개 받은 뒤 제출' if a.get('hints') else ''}"
                          f"{' 메모: ' + a['memo'] if a.get('memo') else ''}")
-    # 마지막 시도 코드 + 직전 실패 코드 1개
-    show = r["attempts"][-1:]
-    if len(r["attempts"]) >= 2:
-        show = r["attempts"][-2:]
-    for a in show:
-        try:
-            code = (d / a["code_file"]).read_text(encoding="utf-8")
-        except OSError:
-            code = "(코드 없음)"
-        codes.append(f"### 시도 #{a['n']} ({a['result']}) 코드\n```{a['lang']}\n{code[:12000]}\n```")
-    before = solved_before_set()
-    rem = "\n".join(f"- {q['id']} {problem_info(q['id'])['title']} {problem_info(q['id'])['tier']} [{q.get('group', '')}]"
-                    for q in plan_remaining() if q["id"] not in before and q["id"] != int(pid))
+    before, cat = solved_before_set(), catalog()
+    rem = "\n".join(f"- {q['id']} {x['title']} {x['tier']} [{q.get('group', '')}]"
+                    for q in plan_remaining() if q["id"] not in before and q["id"] != int(pid)
+                    for x in [problem_info(q["id"], cat)])
     return f"""{COACH_RULES}
 
-[학생 정보]
-{exam_line(s)}
-- 주 언어: {LANGS.get(s['language'], {}).get('label', s['language'])}  백준 핸들: {s['handle'] or '(미입력)'}
-{solved_ac_lines()}
+{student_lines(settings())}
 
-[이번 문제] 백준 {pid} {info['title']} (티어 {info['tier'] or '?'}, 유형: {info['topic'] or '?'}, 태그: {', '.join(info.get('tags') or []) or '?'})
+[이번 문제] {problem_line(pid, info)}
 목표 시간: {info['target_min']}분
 시도 기록:
 {chr(10).join(att_lines)}
 {hint_lines(r)}
 
-{chr(10).join(codes)}
+{attempt_codes(pid, r, 12000)}
 
 [최근 풀이 기록]
 {history_lines(exclude=pid)}
@@ -1600,8 +1616,8 @@ def build_overall_prompt():
     else:
         plan_sections = ("## 시험 전까지 남은 시간 계획\n(구체적 시간대별로. 남은 계획 중 빼도 되는 것/먼저 할 것을 지정)\n"
                          "## 시험 당일 체크리스트")
-    rem = plan_remaining()
-    rem_txt = "\n".join(f"- {q['id']} {problem_info(q['id'])['title']} [{q.get('group','')}]" for q in rem[:40])
+    cat = catalog()
+    rem_txt = "\n".join(f"- {q['id']} {problem_info(q['id'], cat)['title']} [{q.get('group','')}]" for q in plan_remaining()[:40])
     stats = compute_stats()
     hint_by_topic = {}
     for r in all_records():
@@ -1614,10 +1630,7 @@ def build_overall_prompt():
                           for t, v in stats["by_topic"].items())
     return f"""{COACH_RULES}
 
-[학생 정보]
-{exam_line(s)}
-- 주 언어: {LANGS.get(s['language'], {}).get('label', s['language'])}  백준 핸들: {s['handle'] or '(미입력)'}
-{solved_ac_lines()}
+{student_lines(s)}
 
 [전체 풀이 기록 (최근순)]
 {history_lines(limit=60)}
@@ -1640,7 +1653,7 @@ def build_overall_prompt():
 ## 약점 & 반복되는 실수
 {plan_sections}
 
-{recs_instruction("약점 보완용 추가 문제 0~5개. 남은 계획으로 충분하면 빈 배열. 난이도는 그 유형의 지금 단계 ±1 안에서 (서버가 그 범위로 맞춘다).")}"""
+{recs_instruction(f"{WEAK_GROUP}용 추가 문제 0~5개. 남은 계획으로 충분하면 빈 배열. 난이도는 그 유형의 지금 단계 ±1 안에서 (서버가 그 범위로 맞춘다).")}"""
 
 
 def feedback_job(pid):
@@ -1661,22 +1674,19 @@ def feedback_job(pid):
                 st["notes"] = st.get("notes", []) + [f"다음 문제를 고르지 못했어요 ({e})."]
                 if st.get("pick") == "pending":
                     st["pick"] = "error"
-                write_json(d / "meta.json", r)
+                save_record(pid, r)
     if body is not None:
         try:
             (d / "feedback.md").write_text(body + step_note(record(pid)), encoding="utf-8", newline="\n")
         except OSError as e:
             status, err = "error", str(e)
-    with LOCK:
-        r = record(pid)
-        r["feedback_status"] = status
-        r["feedback_error"] = err
-        r["feedback_at"] = now_iso()
-        write_json(d / "meta.json", r)
+    set_job(pid, "feedback", status, err, feedback_at=now_iso())
+
+
+OVERALL_PATH = DATA / "coach" / "overall.json"   # the overall review's job state; the review is overall.md
 
 
 def overall_job():
-    st_path = DATA / "coach" / "overall.json"
     try:
         text = call_ai(build_overall_prompt(), stream="overall", cut=True)
         body, nxt = parse_next(text)
@@ -1685,12 +1695,12 @@ def overall_job():
         recs, notes = resolve_recs([clamp_rec(x, st) for x in nxt]) if nxt else ([], [])
         # the coach's reason names the technique, so it waits in `why` until the verdict
         recs = [{**x, "reason": SHOWN_REASON["weak"], "why": x.get("reason", "")} for x in recs]
-        added = add_to_plan(recs, group="약점 보완", front=True) if recs else []
+        added = add_to_plan(recs, group=WEAK_GROUP, front=True) if recs else []
         body += recs_note([x for x in recs if x["id"] in added], notes, "계획 맨 앞에 추가")
         (DATA / "coach" / "overall.md").write_text(body, encoding="utf-8", newline="\n")
-        write_json(st_path, {"status": "done", "at": now_iso()})
+        write_json(OVERALL_PATH, {"status": "done", "at": now_iso()})
     except Exception as e:  # noqa: BLE001
-        write_json(st_path, {"status": "error", "error": str(e), "at": now_iso()})
+        write_json(OVERALL_PATH, {"status": "error", "error": str(e), "at": now_iso()})
 
 
 # ---------------------------------------------------------------- step-by-step hints
@@ -1752,7 +1762,7 @@ def build_hint_prompt(pid, r, code, lang, level, elapsed):
     numbered = "\n".join(f"{i + 1:3}| {line}" for i, line in enumerate(code.splitlines())) or "(빈 코드)"
     return f"""{COACH_RULES}
 
-학생이 백준 {pid} {info['title']} (티어 {info['tier'] or '?'}, 유형: {info['topic'] or '?'}, 태그: {', '.join(info.get('tags') or []) or '?'})를
+학생이 {problem_line(pid, info)}를
 푸는 중에 막혀서 힌트를 요청했다. 정답을 통째로 주면 연습이 망가진다. 요청한 단계까지만 알려줘라.
 문제 본문은 너에게 주어지지 않는다. 문제를 확실히 기억하면 그대로 쓰고, 확실하지 않으면 제목·태그·학생 코드로 추론했다고 한 줄 밝혀라.
 
@@ -1774,20 +1784,18 @@ def build_hint_prompt(pid, r, code, lang, level, elapsed):
 
 
 def hint_job(pid, code, lang, level, elapsed, rnd):
-    d = rec_dir(pid)
     try:
         text = call_ai(build_hint_prompt(pid, record(pid), code, lang, level, elapsed), timeout=240, stream=f"hint:{int(pid)}")
         err = ""
     except Exception as e:  # noqa: BLE001
         text, err = "", str(e)
     with LOCK:
-        r = record(pid)
         if text:
+            r = record(pid)
             r.setdefault("hints", []).append({"level": level, "text": text, "at": now_iso(),
                                               "elapsed_sec": elapsed, "round": rnd, "lang": lang})
-        r["hint_status"] = "error" if err else "none"
-        r["hint_error"] = err
-        write_json(d / "meta.json", r)
+            save_record(pid, r)
+        set_job(pid, "hint", "error" if err else "none", err)
 
 
 def act_hint(body):
@@ -1800,9 +1808,7 @@ def act_hint(body):
         if level > 3:
             raise ValueError("힌트는 3단계까지예요")
         elapsed = session_elapsed(read_json(session_path(pid), None))
-        r["hint_status"] = "running"
-        r["hint_error"] = ""
-        write_json(rec_dir(pid) / "meta.json", r)
+        set_job(pid, "hint", "running")
         rnd = hint_round(r)
     threading.Thread(target=hint_job, args=(pid, body.get("code", ""), body.get("lang", "cpp"), level, elapsed, rnd),
                      daemon=True).start()
@@ -1875,21 +1881,9 @@ def check_solution(sol, lang, example):
 
 def build_solution_prompt(pid, r, lang, example):
     info = problem_info(pid)
-    d = rec_dir(pid)
     label = LANGS.get(lang, {}).get("label", lang)
     cmt = "#" if lang == "py" else "//"
-    show = r["attempts"][-2:]
-    codes = []
-    for a in show:
-        try:
-            code = (d / a["code_file"]).read_text(encoding="utf-8")
-        except OSError:
-            code = "(코드 없음)"
-        codes.append(f"### 학생 시도 #{a['n']} ({a['result']}, {a['elapsed_sec'] // 60}분)\n```{a['lang']}\n{code[:10000]}\n```")
-    try:
-        fb = (d / "feedback.md").read_text(encoding="utf-8").strip()[:8000]
-    except OSError:
-        fb = ""
+    fb = feedback_text(pid)
     fb_block = (f"""[이 문제에 대해 코치가 방금 쓴 피드백]
 {fb}
 
@@ -1900,12 +1894,12 @@ def build_solution_prompt(pid, r, lang, example):
           if example and example.get("input", "").strip() else "[예제] (학생이 저장한 예제 없음)")
     return f"""{COACH_RULES}
 
-학생이 백준 {pid} {info['title']} (티어 {info['tier'] or '?'}, 유형: {info['topic'] or '?'}, 태그: {', '.join(info.get('tags') or []) or '?'})를
+학생이 {problem_line(pid, info)}를
 다 풀었다(또는 포기했다). 이제 '모범 답안'을 보여주고, 코드의 어느 부분이 무슨 일을 하는지 설명해라.
 문제 본문은 너에게 주어지지 않는다. 문제를 확실히 기억하면 그대로 풀고, 아니면 아래 학생 코드(특히 AC 코드)와 예제로 입출력 형식을 맞춰라.
 {hint_lines(r)}
 
-{chr(10).join(codes) or '(시도 코드 없음)'}
+{attempt_codes(pid, r)}
 
 {fb_block}
 {ex}
@@ -1957,11 +1951,7 @@ def solution_job(pid):
         status, err = "done", ""
     except Exception as e:  # noqa: BLE001
         status, err = "error", str(e)
-    with LOCK:
-        r = record(pid)
-        r["solution_status"] = status
-        r["solution_error"] = err
-        write_json(d / "meta.json", r)
+    set_job(pid, "solution", status, err)
 
 
 def claim_solution(pid, force=False):
@@ -1976,9 +1966,7 @@ def claim_solution(pid, force=False):
             return "running"
         if not force and (r.get("solution_status") == "done" or r.get("status") != "done"):
             return ""
-        r["solution_status"] = "running"
-        r["solution_error"] = ""
-        write_json(rec_dir(pid) / "meta.json", r)
+        set_job(pid, "solution", "running")
     return "new"
 
 
@@ -1999,8 +1987,7 @@ def start_feedback(pid):
             return None
         if r.get("feedback_status") == "running":
             return "running"
-        r["feedback_status"] = "running"
-        write_json(rec_dir(pid) / "meta.json", r)
+        set_job(pid, "feedback", "running")
     # the first feedback also brings the model answer, written after it so they agree
     sol = claim_solution(pid) == "new"
     threading.Thread(target=feedback_then_solution, args=(pid, sol), daemon=True).start()
@@ -2031,20 +2018,9 @@ def read_qa(pid):
 
 def build_qa_prompt(pid, r, msgs):
     info = problem_info(pid)
-    d = rec_dir(pid)
-    codes = []
-    for a in r["attempts"][-2:]:
-        try:
-            code = (d / a["code_file"]).read_text(encoding="utf-8")
-        except OSError:
-            code = "(코드 없음)"
-        codes.append(f"### 학생 시도 #{a['n']} ({a['result']}, {a['elapsed_sec'] // 60}분, {a['lang']})\n```\n{code[:10000]}\n```")
     tries = ", ".join(f"#{a['n']} {a['result']} {a['elapsed_sec'] // 60}분" for a in r["attempts"]) or "없음"
-    try:
-        fb = (d / "feedback.md").read_text(encoding="utf-8").strip()[:8000]
-    except OSError:
-        fb = ""
-    sol = read_json(d / "solution.json", None)
+    fb = feedback_text(pid)
+    sol = read_json(rec_dir(pid) / "solution.json", None)
     sol_block = ""
     if sol and sol.get("code"):
         lines = sol["code"].split("\n")
@@ -2060,12 +2036,12 @@ def build_qa_prompt(pid, r, msgs):
     st = settings()
     return f"""{COACH_RULES}
 
-학생이 백준 {pid} {info['title']} (티어 {info['tier'] or '?'}, 유형: {info['topic'] or '?'}) 기록 화면에서 너에게 질문한다.
+학생이 {problem_line(pid, info, tags=False)} 기록 화면에서 너에게 질문한다.
 {exam_line(st)[2:]}
 시도: {tries}
 {hint_lines(r)}
 
-{chr(10).join(codes) or '(시도 코드 없음)'}
+{attempt_codes(pid, r)}
 
 [코치 피드백]
 {fb or '(아직 없음)'}
@@ -2241,11 +2217,11 @@ def all_records():
     return out
 
 
-def compute_stats():
+def compute_stats(recs=None):
     by_topic, results = {}, {k: 0 for k in RESULTS}
     solved, total_ac_sec, ac_n, today = 0, 0, 0, 0
     today_s = datetime.now().strftime("%Y-%m-%d")
-    for r in all_records():
+    for r in recs if recs is not None else all_records():
         if not r["attempts"]:
             continue
         for a in r["attempts"]:
@@ -2275,7 +2251,8 @@ OUTCOMES = ("easy", "ok", "struggle", "fail")
 
 def skill_view():
     """The 실력 tab: every track with its round-by-round ladder history, plus finished rounds per day."""
-    cat, evs = catalog(), ladder_events()
+    cat, recs = catalog(), all_records()
+    evs = ladder_events(recs, cat)
     st, g = compute_ladder(evs)
     tracks = []
     for k, s in st.items():
@@ -2298,7 +2275,7 @@ def skill_view():
                          "min": round(e["elapsed_sec"] / 60), "target_min": e["target_min"],
                          "hint": e["hint_level"], "peeked": e["peeked"]} for e in hist]})
     days = {}
-    for r in all_records():
+    for r in recs:
         for rd in rounds(r):
             d = (rd["at"] or "")[:10]
             if d:
@@ -2308,13 +2285,13 @@ def skill_view():
 
 def state_view():
     apply_due_retries()
-    pl = plan()
-    recs = {r["id"]: r for r in all_records()}
+    pl, cat, rec_list = plan(), catalog(), all_records()
+    recs = {r["id"]: r for r in rec_list}
     sessions = all_sessions()
     queue = []
     before = solved_before_set()
     for q in pl["queue"]:
-        info = problem_info(q["id"])
+        info = problem_info(q["id"], cat)
         r = recs.get(q["id"])
         sess = sessions.get(str(q["id"]))
         status = r.get("status", "todo") if r else "todo"
@@ -2331,17 +2308,17 @@ def state_view():
     act = read_json(DATA / "active.json", {})
     active = None
     if act.get("id") and str(act["id"]) in sessions:
-        active = {**problem_info(act["id"]), **session_view(act["id"])}
-    ov = read_json(DATA / "coach" / "overall.json", {"status": "none"})
+        active = {**problem_info(act["id"], cat), **session_view(act["id"])}
+    ov = read_json(OVERALL_PATH, {"status": "none"})
     ov_md = DATA / "coach" / "overall.md"
-    evs = ladder_events()
+    evs = ladder_events(rec_list, cat)
     st, g = compute_ladder(evs)
     return {"settings": settings(), "groups": pl["groups"], "queue": queue, "active": active,
             "running": [int(k) for k, v in sessions.items() if v.get("running")],
-            "next": next_pick(queue, pl["groups"], active, evs), "ladder": ladder_view(st, g),
-            "upcoming": upcoming(queue, pl["groups"], active, evs),
+            "next": next_pick(queue, pl["groups"], active, evs, cat), "ladder": ladder_view(st, g),
+            "upcoming": upcoming(queue, pl["groups"], active, evs, cat),
             "global_tier": level_tier(g),
-            "stats": compute_stats(), "langs": LANGS, "ais": ai_view(), "results": RESULTS, "sync": sync_view(),
+            "stats": compute_stats(rec_list), "langs": LANGS, "ais": ai_view(), "results": RESULTS, "sync": sync_view(),
             "overall": {**ov, "md": ov_md.read_text(encoding="utf-8") if ov_md.exists() else ""}}
 
 
@@ -2397,7 +2374,7 @@ def act_finish(body):
             act = read_json(DATA / "active.json", {})
             if act.get("id") == pid:
                 write_json(DATA / "active.json", {})
-        write_json(d / "meta.json", r)
+        save_record(pid, r)
     if rnd is not None:
         ladder_step(pid, rnd)
         start_feedback(pid)
@@ -2409,7 +2386,7 @@ def act_skip(body):
     with LOCK:
         r = ensure_record(pid)
         r["status"] = "skipped" if body.get("skip", True) else "todo"
-        write_json(rec_dir(pid) / "meta.json", r)
+        save_record(pid, r)
     return {"ok": True}
 
 
@@ -2421,7 +2398,7 @@ def act_retry(body):
             # the next verdict would overwrite next_step before this round's feedback picks its problems
             raise ValueError("피드백을 다 받은 뒤에 다시 풀 수 있어요")
         r["status"] = "todo"
-        write_json(rec_dir(pid) / "meta.json", r)
+        save_record(pid, r)
         pl = plan()
         q = next((x for x in pl["queue"] if x["id"] == pid), None)
         if q and q.pop("retry_after", None):
@@ -2574,9 +2551,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(400, {"error": "기록된 시도가 없습니다"})
                 return self.send(200, {"ok": True, "status": "running"})
             if path == "/api/overall":
-                st = read_json(DATA / "coach" / "overall.json", {})
-                if st.get("status") != "running":
-                    write_json(DATA / "coach" / "overall.json", {"status": "running", "at": now_iso()})
+                if read_json(OVERALL_PATH, {}).get("status") != "running":
+                    write_json(OVERALL_PATH, {"status": "running", "at": now_iso()})
                     threading.Thread(target=overall_job, daemon=True).start()
                 return self.send(200, {"ok": True, "status": "running"})
             self.send(404, {"error": "not found"})
@@ -2584,30 +2560,34 @@ class Handler(BaseHTTPRequestHandler):
             self.send(500, {"error": str(e)})
 
 
-def recover_stale_jobs():
-    """서버가 피드백 생성 중에 꺼졌다면 running 상태를 error로 되돌린다."""
+# AI jobs kept in a record's meta.json as <kind>_status (set_job); Q&A and the overall review have their own files
+RECORD_JOBS = {"feedback": "feedback", "solution": "model answer", "hint": "hint"}
+STOPPED = "서버 재시작으로 중단됨"
+
+
+def running_jobs():
+    """AI jobs marked running on disk, as [(label, stop)] where stop() marks one as cut off by a restart.
+    recover_stale_jobs stops them all at start-up; sync.py's wait waits until there are none."""
+    jobs = []
     for r in all_records():
-        if r.get("feedback_status") == "running":
-            r["feedback_status"] = "error"
-            r["feedback_error"] = "서버 재시작으로 중단됨 — 다시 요청하세요"
-            write_json(rec_dir(r["id"]) / "meta.json", r)
-        if r.get("solution_status") == "running":
-            r["solution_status"] = "error"
-            r["solution_error"] = "서버 재시작으로 중단됨 — 다시 요청하세요"
-            write_json(rec_dir(r["id"]) / "meta.json", r)
-        if r.get("hint_status") == "running":
-            r["hint_status"] = "error"
-            r["hint_error"] = "서버 재시작으로 중단됨 — 다시 요청하세요"
-            write_json(rec_dir(r["id"]) / "meta.json", r)
-        q = read_json(qa_path(r["id"]), None)
-        if q and q.get("status") == "running":
-            q["status"], q["error"] = "error", "서버 재시작으로 중단됨. 다시 물어보세요"
-            write_json(qa_path(r["id"]), q)
-    st = read_json(DATA / "coach" / "overall.json", {})
-    if st.get("status") == "running":
-        write_json(DATA / "coach" / "overall.json", {"status": "error", "error": "서버 재시작으로 중단됨"})
+        pid = r["id"]
+        for kind, name in RECORD_JOBS.items():
+            if r.get(f"{kind}_status") == "running":
+                jobs.append((f"{pid} {name}", lambda pid=pid, kind=kind: set_job(pid, kind, "error", f"{STOPPED} — 다시 요청하세요")))
+        if read_qa(pid)["status"] == "running":
+            jobs.append((f"{pid} question", lambda pid=pid: write_json(
+                qa_path(pid), {**read_qa(pid), "status": "error", "error": f"{STOPPED}. 다시 물어보세요"})))
+    if read_json(OVERALL_PATH, {}).get("status") == "running":
+        jobs.append(("overall review", lambda: write_json(OVERALL_PATH, {"status": "error", "error": STOPPED})))
+    return jobs
+
+
+def recover_stale_jobs():
+    """Jobs and a sync still marked running when the server stopped become errors."""
+    for _, stop in running_jobs():
+        stop()
     if read_json(SYNC_PATH, {}).get("status") == "running":
-        write_json(SYNC_PATH, {"status": "error", "error": "서버 재시작으로 중단됨"})
+        write_json(SYNC_PATH, {"status": "error", "error": STOPPED})
 
 
 def main():

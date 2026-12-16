@@ -15,13 +15,20 @@
   --line:#2B2B2B; --line2:#3A3A39;
   --ink:#E6E6E3; --ink2:#C9C9C5; --mute:#8F8F8A; --faint:#62625E;
   --ac:#7DBB8A; --wa:#E07A6E;
-  --tier:#B5B5B0;
+  /* tab strips, table heads, menus and the palette, tooltip, toast, a selection inside a menu, dark text on a chip */
+  --strip:#141414; --th:#1E1E1E; --pop:#252524; --tip:#2A2A29; --toast:#2C2C2B; --pick:#4A4A48; --on-chip:#1A1A1A;
+  /* tier colours (tc); --tier is the one in focus, --neutral until its tier is known (accent) */
+  --tr-b:#C08A5E; --tr-s:#BDBDB8; --tr-g:#D6AF57; --tr-p:#62C2A4; --tr-d:#6FB0DA; --tr-r:#E36B8A;
+  --neutral:#B5B5B0; --tier:var(--neutral);
   --r-s:8px; --r-m:10px; --r-l:14px;
   --code:14px;
   --ui:"Pretendard Variable",Pretendard,system-ui,sans-serif;
   --mono:"JetBrains Mono",ui-monospace,monospace;
   /* syntax colours, used by Monaco's theme */
   --t-kw:#D49BB0; --t-ty:#A9C795; --t-str:#D8BB7E; --t-num:#E09A7A; --t-com:#6E6E69; --t-del:#9A9A94; --t-dir:#B9A0C9;
+  /* Monaco's own greys: current line, line numbers, selection, indent guides, scrollbar */
+  --m-line:#232323; --m-num:#55554F; --m-num-on:#A5A5A0; --m-sel:#45454299; --m-sel2:#3A3A3866;
+  --m-guide:#2A2A29; --m-guide-on:#424240; --m-scroll:#4A4A4766; --m-scroll-on:#5A5A5788;
 }
 *{box-sizing:border-box;margin:0;padding:0;corner-shape:squircle}
 .tdot,.ring,.sk,.think .ld i,.om i,.rb i,.lvbar i,.prog::before,.sash::before{corner-shape:round}
@@ -44,7 +51,7 @@ input,textarea,select{font:inherit;color:inherit}
 
 /* tooltip */
 /* one floating tooltip for every [data-tip], placed by JS so no panel clips it */
-.tip{position:fixed;z-index:400;pointer-events:none;white-space:pre-line;width:max-content;max-width:340px;line-height:1.5;background:#2A2A29;color:var(--ink);border:1px solid var(--line2);padding:3px 8px;border-radius:var(--r-s);font:12px/1.5 var(--ui);box-shadow:0 4px 12px #0007;opacity:0;transition:opacity .12s}
+.tip{position:fixed;z-index:400;pointer-events:none;white-space:pre-line;width:max-content;max-width:340px;line-height:1.5;background:var(--tip);color:var(--ink);border:1px solid var(--line2);padding:3px 8px;border-radius:var(--r-s);font:12px/1.5 var(--ui);box-shadow:0 4px 12px #0007;opacity:0;transition:opacity .12s}
 .tip.on{opacity:1}
 
 /* frame */
@@ -94,7 +101,7 @@ input,textarea,select{font:inherit;color:inherit}
 .editor.empty{grid-template-rows:minmax(0,1fr)}
 .editor.empty .tabs{display:none}
 /* the active tab is the editor's own colour and flows into it through two concave feet; others sit flat on a darker strip */
-.tabs{display:flex;align-items:flex-end;min-width:0;background:#141414}
+.tabs{display:flex;align-items:flex-end;min-width:0;background:var(--strip)}
 .tablist{display:flex;align-items:stretch;height:100%;min-width:0;padding:0 8px 0 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .tab{position:relative;height:100%;display:flex;align-items:center;gap:7px;padding:0 8px 0 16px;color:var(--faint);white-space:nowrap;border-radius:var(--r-l) var(--r-l) 0 0;cursor:pointer;flex:none}
 .tab:hover{color:var(--ink2)}
@@ -102,13 +109,14 @@ input,textarea,select{font:inherit;color:inherit}
 .tab .x{visibility:hidden;width:20px;height:20px;display:grid;place-items:center;border-radius:var(--r-s)}
 .tab .x:hover{background:var(--hover)}
 .tab:hover .x,.tab.on .x{visibility:visible}
-.tab.on{background:var(--editor);color:var(--ink)}
+.tab.on{--foot:var(--editor);background:var(--foot);color:var(--ink)}
 .tab.on>.codicon:first-child{color:var(--tier)}
 .tab.pv .lb{font-style:italic}
-.tab.on::before,.tab.on::after{content:"";position:absolute;bottom:0;width:8px;height:8px;pointer-events:none}
-.tab.on::before{left:-8px;background:radial-gradient(circle at 0 0,transparent 7.5px,var(--editor) 8px)}
-.tab.on::after{right:-8px;background:radial-gradient(circle at 100% 0,transparent 7.5px,var(--editor) 8px)}
-.tab:not(.on)+.tab:not(.on)::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:1px;background:var(--line2)}
+/* the active tab's feet (editor and panel tabs) and the dividers between inactive ones */
+.tab.on::before,.tab.on::after,.pt.on::before,.pt.on::after{content:"";position:absolute;bottom:0;width:8px;height:8px;pointer-events:none}
+.tab.on::before,.pt.on::before{left:-8px;background:radial-gradient(circle at 0 0,transparent 7.5px,var(--foot) 8px)}
+.tab.on::after,.pt.on::after{right:-8px;background:radial-gradient(circle at 100% 0,transparent 7.5px,var(--foot) 8px)}
+.tab:not(.on)+.tab:not(.on)::before,.pt:not(.on)+.pt:not(.on)::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:1px;background:var(--line2)}
 .tabs .fill{flex:1;align-self:center;display:flex;justify-content:flex-end;gap:2px;padding-right:6px}
 #views{min-height:0;position:relative}
 .view{display:none;height:100%;min-height:0}
@@ -125,14 +133,10 @@ input,textarea,select{font:inherit;color:inherit}
 /* bottom panel */
 .panel{flex:none;display:grid;grid-template-rows:30px minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
 /* same shape as the editor tabs: a dark strip, the active tab in the panel's colour flowing into it */
-.ptabs{display:flex;align-items:stretch;padding:0 4px 0 0;background:#141414}
+.ptabs{display:flex;align-items:stretch;padding:0 4px 0 0;background:var(--strip)}
 .ptabs .pt{position:relative;display:flex;align-items:center;gap:6px;padding:0 16px;color:var(--faint);font-size:12.5px;border-radius:var(--r-l) var(--r-l) 0 0;white-space:nowrap;flex:none}
 .ptabs .pt:hover{color:var(--ink2)}
-.ptabs .pt.on{background:var(--card);color:var(--ink)}
-.ptabs .pt.on::before,.ptabs .pt.on::after{content:"";position:absolute;bottom:0;width:8px;height:8px;pointer-events:none}
-.ptabs .pt.on::before{left:-8px;background:radial-gradient(circle at 0 0,transparent 7.5px,var(--card) 8px)}
-.ptabs .pt.on::after{right:-8px;background:radial-gradient(circle at 100% 0,transparent 7.5px,var(--card) 8px)}
-.ptabs .pt:not(.on)+.pt:not(.on)::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:1px;background:var(--line2)}
+.ptabs .pt.on{--foot:var(--card);background:var(--foot);color:var(--ink)}
 .ptabs .pt .codicon{font-size:13px}
 .ptabs .sp{flex:1}
 .ptabs .ico{align-self:center}
@@ -151,7 +155,7 @@ input,textarea,select{font:inherit;color:inherit}
 .verdicts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
 .vb{height:28px;min-width:46px;padding:0 10px;border-radius:var(--r-m);border:1px solid var(--line2);font-size:12px;font-weight:500;color:var(--ink2)}
 .vb:hover{background:var(--hover);border-color:var(--mute)}
-.vb.ac{color:var(--ac);border-color:#7DBB8A66}
+.vb.ac{color:var(--ac);border-color:color-mix(in srgb,var(--ac) 40%,transparent)}
 .vb.gv{min-width:28px;padding:0;display:grid;place-items:center;color:var(--mute)}
 .vsep{width:1px;height:16px;background:var(--line2);margin:0 4px}
 .memo{display:flex;align-items:center;gap:8px;margin-top:14px;color:var(--faint)}
@@ -199,7 +203,7 @@ input,textarea,select{font:inherit;color:inherit}
 .tbl{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:var(--r-m)}
 .tbl table{border-collapse:collapse;width:100%;line-height:1.55}
 .tbl th,.tbl td{padding:7px 12px;text-align:left;vertical-align:top;word-break:keep-all;border-top:1px solid var(--line);color:var(--ink2)}
-.tbl th{border-top:0;background:#1E1E1E;color:var(--ink);font-weight:600;white-space:nowrap}
+.tbl th{border-top:0;background:var(--th);color:var(--ink);font-weight:600;white-space:nowrap}
 .tbl tr>*+*{border-left:1px solid var(--line)}
 .tbl .c{text-align:center} .tbl .r{text-align:right}
 code{font:12.5px var(--mono);background:var(--input);border:1px solid var(--line);padding:0 4px;border-radius:5px;color:var(--ink)}
@@ -233,7 +237,7 @@ pre.code code{background:none;border:0;padding:0;font:inherit}
 .note:hover{background:var(--hover)}
 .note.on{background:var(--sel)}
 .note .h{display:flex;gap:8px;align-items:center;font-weight:500}
-.note .h i{font-size:.81em;font-weight:700;font-style:normal;color:#1A1A1A;background:var(--mute);border-radius:8px;min-width:1.6em;height:1.6em;display:grid;place-items:center;flex:none}
+.note .h i{font-size:.81em;font-weight:700;font-style:normal;color:var(--on-chip);background:var(--mute);border-radius:8px;min-width:1.6em;height:1.6em;display:grid;place-items:center;flex:none}
 .note.on .h i{background:var(--tier)}
 .note .md{color:var(--mute);font-size:.96em;margin-top:4px;line-height:1.6}
 .note .md p{color:var(--mute)}
@@ -244,7 +248,7 @@ pre.code code{background:none;border:0;padding:0;font:inherit}
 
 /* settings */
 /* 실력 tab: outcome colours are an ordered status scale (good, neutral, warning, critical); shapes carry it too */
-.skv{overflow:auto;--o-easy:#7DBB8A;--o-ok:#6A6A65;--o-str:#E3C068;--o-fail:var(--wa)}
+.skv{overflow:auto;--o-easy:var(--ac);--o-ok:#6A6A65;--o-str:#E3C068;--o-fail:var(--wa)}
 .skw{padding:34px 40px;container-type:inline-size}
 .skh{display:flex;flex-wrap:wrap;align-items:stretch;gap:28px 52px;margin:0 12px 40px}
 .skhd{display:flex;flex-direction:column;justify-content:space-between;gap:18px}
@@ -429,7 +433,7 @@ select.in,.in.sm{width:170px}
 .ring circle{fill:none;stroke-width:2}
 
 /* menus, palette, toast, pick */
-.menu{position:fixed;z-index:200;min-width:180px;background:#252524;border:1px solid var(--line2);border-radius:var(--r-m);padding:4px;box-shadow:0 8px 24px #0009}
+.menu{position:fixed;z-index:200;min-width:180px;background:var(--pop);border:1px solid var(--line2);border-radius:var(--r-m);padding:4px;box-shadow:0 8px 24px #0009}
 .menu button{width:100%;height:28px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:var(--r-s);color:var(--ink2);font-size:12.5px;text-align:left}
 .menu button:hover:not(:disabled){background:var(--sel);color:var(--ink)}
 .menu button .codicon{font-size:14px;color:var(--mute)}
@@ -440,17 +444,17 @@ select.in,.in.sm{width:170px}
 .menu form input:focus{border-color:var(--mute)}
 .menu form input::-webkit-inner-spin-button,.menu form input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .menu form input{-moz-appearance:textfield;appearance:textfield}
-.menu form input::selection{background:#4A4A48;color:var(--ink)}
+.menu form input::selection{background:var(--pick);color:var(--ink)}
 .menu.tm{min-width:0}
 .menu form button{width:26px;height:26px;padding:0;justify-content:center;margin-left:auto}
-.pal{position:fixed;z-index:210;top:6px;left:50%;transform:translateX(-50%);width:min(560px,92vw);background:#252524;border:1px solid var(--line2);border-radius:var(--r-l);box-shadow:0 12px 32px #000a;padding:6px}
+.pal{position:fixed;z-index:210;top:6px;left:50%;transform:translateX(-50%);width:min(560px,92vw);background:var(--pop);border:1px solid var(--line2);border-radius:var(--r-l);box-shadow:0 12px 32px #000a;padding:6px}
 .pal input{width:100%;height:30px;background:var(--input);border:1px solid var(--mute);border-radius:var(--r-m);color:var(--ink);padding:0 10px;outline:0;font-size:13px}
 .pal ul{list-style:none;max-height:min(420px,60vh);overflow:auto;margin-top:6px}
 .pal li{display:grid;grid-template-columns:14px 52px minmax(0,1fr) auto;gap:8px;align-items:center;height:28px;padding:0 10px;border-radius:var(--r-s);cursor:pointer;color:var(--ink2)}
 .pal li .t{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pal li .r{color:var(--faint);font-size:12px}
 .pal li.on{background:var(--sel)}
-.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#2C2C2B;border:1px solid var(--line2);color:var(--ink);padding:8px 14px;border-radius:var(--r-m);font-size:12.5px;z-index:300;box-shadow:0 8px 24px #0008;animation:rise .35s cubic-bezier(.2,.7,.2,1) both}
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:var(--toast);border:1px solid var(--line2);color:var(--ink);padding:8px 14px;border-radius:var(--r-m);font-size:12.5px;z-index:300;box-shadow:0 8px 24px #0008;animation:rise .35s cubic-bezier(.2,.7,.2,1) both}
 .pick{position:fixed;z-index:150}
 
 /* waiting states: progress line, one shared shimmer band, staggered reveal */
@@ -522,12 +526,19 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ci = (n, x = '') => `<i class="codicon codicon-${n} ${x}"></i>`;
 const spin = () => ci('loading', 'codicon-modifier-spin');
-const TC = {B:'#C08A5E', S:'#BDBDB8', G:'#D6AF57', P:'#62C2A4', D:'#6FB0DA', R:'#E36B8A'};
-const tc = t => TC[String(t || '').replace('~', '')[0]] || '#8F8F8A';
+// a tier's colour as a CSS value (palette --tr-*); unknown tiers are --mute
+const tc = t => { const k = String(t || '').replace('~', '')[0]; return k && 'BSGPDR'.includes(k) ? `var(--tr-${k.toLowerCase()})` : 'var(--mute)'; };
 const LVT = l => 'BSGPDR'[Math.floor((l - 1) / 5)] + (5 - (l - 1) % 5);
 const RL = {AC:'맞았습니다', WA:'틀렸습니다', TLE:'시간 초과', MLE:'메모리 초과', RE:'런타임 에러', CE:'컴파일 에러', GIVEUP:'포기'};
 const HL = {1:'접근 방향', 2:'핵심 아이디어', 3:'의사코드'};
 const isFinal = r => r === 'AC' || r === 'GIVEUP';
+// verdict icon: AC a check, give-up a slash, any other failure an error mark; vIcon also colours it for lists
+const vName = r => r === 'AC' ? 'pass' : r === 'GIVEUP' ? 'circle-slash' : 'error';
+const vIcon = r => ci(vName(r), r === 'AC' ? 'vi ac' : 'vi wa');
+// the icon of a local run's result class (ok / bad / mu)
+const runIcon = cls => ci(cls === 'ok' ? 'pass' : cls === 'bad' ? 'error' : 'check');
+// "2026-12-16..." → "12/16"
+const mmdd = s => String(s || '').slice(5, 10).replace('-', '/');
 const EXT = {cpp:'cpp', c:'c', py:'py', java:'java'};
 const MLANG = {cpp:'cpp', c:'cpp', java:'java', py:'python'};
 const TPL = {
@@ -582,7 +593,6 @@ const store = {
   get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function md(src) {
@@ -829,7 +839,7 @@ const ctxId = () => UI.active ? parseKey(UI.active).id : null;
 const qItem = id => ST?.queue.find(x => x.id === id);
 const info = id => PR[id]?.info || qItem(id) || {id, title: '', tier: ''};
 // The tier stays hidden until the problem has been finished once (as in a real test, and so it doesn't hint at the technique).
-const NEUTRAL = '#B5B5B0';
+const NEUTRAL = 'var(--neutral)';
 const tierKnown = id => { const x = qItem(id), P = PR[id]; return x?.status === 'done' || isFinal(x?.last_result) || !!(P && round(P.record) > 0); };
 const shownTier = id => tierKnown(id) ? info(id).tier || '' : '';
 const accent = id => { const t = shownTier(id); return t ? tc(t) : NEUTRAL; };
@@ -851,6 +861,7 @@ function lo(id) {
 const live = id => { const L = LO[id], s = L?.sess; return !s ? 0 : s.running ? s.elapsed + (Date.now() - L.at) / 1000 : s.elapsed; };
 const isDone = id => PR[id]?.record.status === 'done';
 const round = r => r.attempts.filter(a => isFinal(a.result)).length;
+const roundHints = (r, rd) => (r.hints || []).filter(h => (h.round || 0) === rd);
 
 async function loadProb(id) {
   const p = await api(`/api/problem/${id}`);
@@ -881,20 +892,21 @@ const monacoReady = new Promise(res => {
   require(['vs/editor/editor.main'], () => { clearTimeout(t); MON = window.monaco; setupMonaco(); res(MON); }, () => { clearTimeout(t); res(null); });
 });
 function setupMonaco() {
-  const v = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim().replace('#', '');
+  // every colour comes from the palette in :root (rules want hex without '#')
+  const c = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), v = n => c(n).replace('#', ''), none = '#00000000';
   MON.editor.defineTheme('coach', {base: 'vs-dark', inherit: false, rules: [
-    {token: '', foreground: 'E6E6E3'}, {token: 'keyword', foreground: v('--t-kw')}, {token: 'type', foreground: v('--t-ty')},
+    {token: '', foreground: v('--ink')}, {token: 'keyword', foreground: v('--t-kw')}, {token: 'type', foreground: v('--t-ty')},
     {token: 'string', foreground: v('--t-str')}, {token: 'number', foreground: v('--t-num')}, {token: 'comment', foreground: v('--t-com'), fontStyle: 'italic'},
     {token: 'delimiter', foreground: v('--t-del')}, {token: 'keyword.directive', foreground: v('--t-dir')}, {token: 'keyword.directive.include', foreground: v('--t-dir')},
-    {token: 'identifier', foreground: 'E6E6E3'}],
-    colors: {'editor.background': '#1C1C1C', 'editor.foreground': '#E6E6E3', 'editor.lineHighlightBackground': '#232323', 'editor.lineHighlightBorder': '#00000000',
-      'editorLineNumber.foreground': '#55554F', 'editorLineNumber.activeForeground': '#A5A5A0', 'editor.selectionBackground': '#45454299', 'editor.inactiveSelectionBackground': '#3A3A3866',
-      'editorIndentGuide.background1': '#2A2A29', 'editorIndentGuide.activeBackground1': '#424240', 'editorCursor.foreground': '#E6E6E3',
-      'editorBracketMatch.background': '#3A3A3866', 'editorBracketMatch.border': '#6E6E69', 'scrollbarSlider.background': '#4A4A4766', 'scrollbarSlider.hoverBackground': '#5A5A5788',
-      'editorWidget.background': '#252524', 'editorWidget.border': '#3A3A39', 'menu.background': '#252524', 'menu.selectionBackground': '#333332', 'editorGutter.background': '#1C1C1C',
-      'focusBorder': '#00000000',
+    {token: 'identifier', foreground: v('--ink')}],
+    colors: {'editor.background': c('--editor'), 'editor.foreground': c('--ink'), 'editor.lineHighlightBackground': c('--m-line'), 'editor.lineHighlightBorder': none,
+      'editorLineNumber.foreground': c('--m-num'), 'editorLineNumber.activeForeground': c('--m-num-on'), 'editor.selectionBackground': c('--m-sel'), 'editor.inactiveSelectionBackground': c('--m-sel2'),
+      'editorIndentGuide.background1': c('--m-guide'), 'editorIndentGuide.activeBackground1': c('--m-guide-on'), 'editorCursor.foreground': c('--ink'),
+      'editorBracketMatch.background': c('--m-sel2'), 'editorBracketMatch.border': c('--t-com'), 'scrollbarSlider.background': c('--m-scroll'), 'scrollbarSlider.hoverBackground': c('--m-scroll-on'),
+      'editorWidget.background': c('--pop'), 'editorWidget.border': c('--line2'), 'menu.background': c('--pop'), 'menu.selectionBackground': c('--sel'), 'editorGutter.background': c('--editor'),
+      'focusBorder': none,
       // brackets stay the delimiter grey (bracket-pair colours include blue)
-      ...Object.fromEntries([1, 2, 3, 4, 5, 6].map(i => [`editorBracketHighlight.foreground${i}`, '#9A9A94'])), 'editorBracketHighlight.unexpectedBracket.foreground': '#E07A6E'}});
+      ...Object.fromEntries([1, 2, 3, 4, 5, 6].map(i => [`editorBracketHighlight.foreground${i}`, c('--t-del')])), 'editorBracketHighlight.unexpectedBracket.foreground': c('--wa')}});
   // the colouring is a text-model option too; switch it off for every model Monaco creates
   MON.editor.onDidCreateModel(m => m.updateOptions({bracketColorizationOptions: {enabled: false, independentColorPoolPerBracketType: false}}));
   ['cpp', 'java', 'python'].forEach(l => MON.languages.registerDocumentFormattingEditProvider(l, {provideDocumentFormattingEdits(model) {
@@ -1005,14 +1017,13 @@ function renderSide() {
     else nextHtml = `<div class="emp"><span>남은 문제가 없어요</span><button class="btn" data-act="refill">${ci('add')}새 문제 받기</button></div>`;
     el.innerHTML = `<div class="sec" style="cursor:default">${ci('chevron-down')}다음</div><div id="nextRow">${nextHtml}</div>`
       + (rest.length ? sec('rest', '남은 문제', rest.length, rest.map(x => rowHtml(x, boj(x))).join('')) : '')
-      + (waiting.length ? sec('wait', '복습 대기', waiting.length, waiting.map(x => rowHtml(x, x.retry_after.slice(5).replace('-', '/'), 'dim', '')).join('')) : '');
+      + (waiting.length ? sec('wait', '복습 대기', waiting.length, waiting.map(x => rowHtml(x, mmdd(x.retry_after), 'dim', '')).join('')) : '');
     if (UI.refillDone) { reveal($('#nextRow')); UI.refillDone = false; }
   } else if (UI.side === 'log') {
     const done = q.filter(x => x.attempts).sort((a, b) => (b.last_at || '').localeCompare(a.last_at || ''));
     n = done.length;
     const icon = x => x.feedback_status === 'running' ? spin()
-      : x.status !== 'done' ? ci('circle-large-outline', 'vi mu')
-      : x.last_result === 'AC' ? ci('pass', 'vi ac') : ci('circle-slash', 'vi wa');
+      : x.status !== 'done' ? ci('circle-large-outline', 'vi mu') : vIcon(x.last_result);
     el.innerHTML = done.length ? done.map(x => {
       return `<div class="row" data-act="openq" data-id="${x.id}" style="grid-template-columns:14px 46px minmax(0,1fr) auto">${icon(x)}<span class="id">${x.id}</span><span class="t">${esc(x.title)}</span><span class="r">${fmt(x.last_elapsed)}</span></div>`;
     }).join('') : `<div class="emp">아직 푼 문제가 없어요</div>`;
@@ -1296,7 +1307,7 @@ function renderPanel() {
     else if (R.state === 'run') pb.innerHTML = `<div class="pb"><div class="res mu">${spin()}실행 중</div>${skl(40, 2)}</div>`;
     else {
       const r = R.r;
-      pb.innerHTML = `<div class="pb"><div class="res ${R.cls}">${ci(R.cls === 'ok' ? 'pass' : R.cls === 'bad' ? 'error' : 'check')}<span>${esc(R.head)}</span>${r.ms != null ? `<span class="m">${r.ms}ms</span>` : ''}</div>
+      pb.innerHTML = `<div class="pb"><div class="res ${R.cls}">${runIcon(R.cls)}<span>${esc(R.head)}</span>${r.ms != null ? `<span class="m">${r.ms}ms</span>` : ''}</div>
         ${r.stdout != null && r.stage !== 'compile' ? `<pre>${esc(r.stdout) || '<span class="faint">(출력 없음)</span>'}${r.truncated ? '\n<span class="faint">… 출력이 길어서 앞부분만 보여요</span>' : ''}</pre>` : ''}${r.stderr ? `<pre class="err">${esc(r.stderr)}</pre>` : ''}</div>`;
     }
   } else {
@@ -1305,7 +1316,7 @@ function renderPanel() {
     pb.innerHTML = `<div class="pb"><div class="verdicts">${['AC', 'WA', 'TLE', 'MLE', 'RE', 'CE'].map(v => `<button class="vb ${v === 'AC' ? 'ac' : ''}" data-act="verdict" data-v="${v}" data-tip="${RL[v]}">${v}</button>`).join('')}
         <span class="vsep"></span><button class="vb gv" data-act="verdict" data-v="GIVEUP" data-tip="포기">${ci('circle-slash')}</button></div>
       <div class="memo">${ci('edit')}<input id="memo" placeholder="메모: 막힌 부분, 놓친 조건"><label class="chk"><input type="checkbox" id="peek">다른 풀이 봤음</label></div>
-      ${cur.length ? `<div class="prior">${cur.map(a => `<span>${ci('error', 'vi wa')}${a.result} ${fmt(a.elapsed_sec)}</span>`).join('')}</div>` : ''}</div>`;
+      ${cur.length ? `<div class="prior">${cur.map(a => `<span>${vIcon(a.result)}${a.result} ${fmt(a.elapsed_sec)}</span>`).join('')}</div>` : ''}</div>`;
     const m = $('#memo'), c = $('#peek');
     m.value = L.memo; c.checked = L.peek;
     m.oninput = () => { L.memo = m.value; saveDraft(id); };
@@ -1361,12 +1372,12 @@ function drawSwitch(T) {
 function drawFb(T, ch) {
   const id = T.id, P = PR[id], r = P.record, x = P.info, st = r.feedback_status || 'none';
   const finals = r.attempts.filter(a => isFinal(a.result)), last = finals.at(-1) || r.attempts.at(-1);
-  const hints = (r.hints || []).filter(h => (h.round || 0) === Math.max(0, round(r) - 1));
+  const hints = roundHints(r, Math.max(0, round(r) - 1));
   const L = lo(id), canRetry = r.status === 'done' && !L.sess && r.feedback_status !== 'running';
   const tg = shownTier(id);
   const top = `<div class="dtop">
       ${tg ? `<span class="tg" style="color:${tc(tg)}">${esc(tg)}</span>` : ''}
-      ${last ? `<span class="${last.result === 'AC' ? 'ok' : 'bad'}">${ci(last.result === 'AC' ? 'pass' : last.result === 'GIVEUP' ? 'circle-slash' : 'error')}${RL[last.result]}</span>
+      ${last ? `<span class="${last.result === 'AC' ? 'ok' : 'bad'}">${ci(vName(last.result))}${RL[last.result]}</span>
       <span>${ci('watch')}${fmt(last.elapsed_sec)} / ${x.target_min}:00</span>` : ''}
       ${hints.length ? `<span>${ci('lightbulb')}${Math.max(...hints.map(h => h.level))}단계</span>` : ''}
       <span class="sp"></span>
@@ -1374,7 +1385,7 @@ function drawFb(T, ch) {
     </div>
     ${r.status === 'done' && x.tags?.length ? `<div class="tags">${x.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}
     ${r.status === 'done' && P.plan_why ? `<p class="why">${esc(P.plan_why)}</p>` : ''}
-    ${r.attempts.length ? `<div class="atts">${r.attempts.map(a => `<div class="att" data-act="open" data-k="att:${id}:${a.n}"><span class="n">#${a.n}</span>${ci(a.result === 'AC' ? 'pass' : a.result === 'GIVEUP' ? 'circle-slash' : 'error', a.result === 'AC' ? 'vi ac' : 'vi wa')}<span class="mm">${esc(RL[a.result])}${a.memo ? ` · ${esc(a.memo)}` : ''}</span><span class="r">${a.hints ? `<span>${ci('lightbulb')}${a.hints}</span>` : ''}${a.hint_used ? `<span data-tip="다른 풀이 봤음">${ci('eye')}</span>` : ''}<span>${fmt(a.elapsed_sec)}</span></span></div>`).join('')}</div>` : ''}`;
+    ${r.attempts.length ? `<div class="atts">${r.attempts.map(a => `<div class="att" data-act="open" data-k="att:${id}:${a.n}"><span class="n">#${a.n}</span>${vIcon(a.result)}<span class="mm">${esc(RL[a.result])}${a.memo ? ` · ${esc(a.memo)}` : ''}</span><span class="r">${a.hints ? `<span>${ci('lightbulb')}${a.hints}</span>` : ''}${a.hint_used ? `<span data-tip="다른 풀이 봤음">${ci('eye')}</span>` : ''}<span>${fmt(a.elapsed_sec)}</span></span></div>`).join('')}</div>` : ''}`;
   const lv = liveOn(`fb:${id}`, st === 'running', st === 'done' ? P.feedback : '');
   let body;
   if (lv) body = liveHost(`fb:${id}`);
@@ -1451,7 +1462,7 @@ BUILD.att = async T => {
   const P = PR[T.id], a = P.record.attempts.find(x => x.n === T.n);
   if (!a) throw new Error('제출 기록을 찾지 못했어요');
   T.el.classList.add('codev');
-  T.el.innerHTML = `<div class="crumb">${ci(a.result === 'AC' ? 'pass' : a.result === 'GIVEUP' ? 'circle-slash' : 'error', a.result === 'AC' ? 'vi ac' : 'vi wa')}<b>${RL[a.result]}</b><span>${fmt(a.elapsed_sec)}</span><span>${esc(langLabel(a.lang))}</span>${a.memo ? `<span class="rs">${esc(a.memo)}</span>` : ''}</div><div class="edhost"></div>`;
+  T.el.innerHTML = `<div class="crumb">${vIcon(a.result)}<b>${RL[a.result]}</b><span>${fmt(a.elapsed_sec)}</span><span>${esc(langLabel(a.lang))}</span>${a.memo ? `<span class="rs">${esc(a.memo)}</span>` : ''}</div><div class="edhost"></div>`;
   const M = await monacoReady, host = $('.edhost', T.el);
   if (M) {
     const ed = M.editor.create(host, edOpts({value: a.code || '', language: MLANG[a.lang] || 'cpp', readOnly: true, domReadOnly: true}));
@@ -1480,22 +1491,20 @@ BUILD.set = async T => {
     <div class="it"><div class="lb">동기화</div><div class="ctl acct" id="syncRow"></div></div>
     <p class="saved hidden" id="savedMsg">${ci('check')}저장했어요</p>
   </div>`;
+  const saved = () => { const m = $('#savedMsg'); m.classList.remove('hidden'); clearTimeout(T.mt); T.mt = setTimeout(() => m.classList.add('hidden'), 1500); };
   $$('[data-s]', T.el).forEach(inp => {
     inp.value = s[inp.dataset.s] || '';
     const save = debounce(async () => {
       try {
         ST.settings = await api('/api/settings', {[inp.dataset.s]: inp.value});
-        const m = $('#savedMsg'); m.classList.remove('hidden'); clearTimeout(T.mt); T.mt = setTimeout(() => m.classList.add('hidden'), 1500);
+        saved();
         if (inp.dataset.s === 'handle') { await refreshState(); drawSync(T); }
         renderStatus();
       } catch (e) { toast(e.message); }
     }, inp.tagName === 'SELECT' || inp.type === 'date' ? 0 : 700);
     inp.addEventListener(inp.tagName === 'SELECT' || inp.type === 'date' ? 'change' : 'input', save);
   });
-  $('#docW', T.el).addEventListener('change', e => {
-    setDocW(e.target.value);
-    const m = $('#savedMsg'); m.classList.remove('hidden'); clearTimeout(T.mt); T.mt = setTimeout(() => m.classList.add('hidden'), 1500);
-  });
+  $('#docW', T.el).addEventListener('change', e => { setDocW(e.target.value); saved(); });
   T.draw = () => drawSync(T);
   drawSync(T);
 };
@@ -1505,8 +1514,13 @@ function drawSync(T) {
   if (!y.has_keys) { el.innerHTML = `<span>solved.ac 앱 키가 없어요. <code>data/solvedac.json</code>에 넣고 새로고침하세요.</span>`; return; }
   const u = y.user;
   el.innerHTML = `${u ? `<span class="tg" style="color:${tc(u.tier)}">${esc(u.tier)}</span><span>${u.solved_count}문제 맞힘</span>` : ''}
-    ${run ? `<span>${spin()} 동기화하는 중</span>` : y.status === 'error' ? `<span class="errl" style="margin:0">${ci('error')}${esc(y.error)}</span>` : y.at ? `<span class="m">${esc(y.at.slice(5, 16).replace('T', ' ').replace('-', '/'))}</span>` : ''}
+    ${run ? `<span>${spin()} 동기화하는 중</span>` : y.status === 'error' ? `<span class="errl" style="margin:0">${ci('error')}${esc(y.error)}</span>` : y.at ? `<span class="m">${esc(mmdd(y.at) + ' ' + y.at.slice(11, 16))}</span>` : ''}
     ${run ? '' : `<button class="btn" data-act="sync">${ci('sync')}동기화</button><button class="ico" data-act="syncall" data-tip="문제 정보 전부 다시 받기">${ci('cloud-download')}</button>`}`;
+}
+
+async function startSync(all) {
+  try { await api('/api/sync', {refresh_all: all}); ST.sync.status = 'running'; } catch (e) { toast(e.message); }
+  TB.set?.draw(); renderStatus();
 }
 
 /* ================= overall review tab ================= */
@@ -1613,7 +1627,7 @@ function drawSkill(T) {
 }
 function roundTip(h) {
   const move = h.after === h.before ? `${LVT(h.before)} 그대로` : `${LVT(h.before)} → ${LVT(h.after)}`;
-  return `${h.id} ${h.title}\n${h.tier}  ${RL[h.result]}  ${h.min}분 / 목표 ${h.target_min}분\n${h.hint ? `힌트 ${h.hint}단계` : '힌트 없음'}${h.peeked ? ', 다른 풀이 봄' : ''}  →  ${OUT[h.outcome][0]}\n단계 ${move}  ·  ${h.at.slice(5, 10).replace('-', '/')}`;
+  return `${h.id} ${h.title}\n${h.tier}  ${RL[h.result]}  ${h.min}분 / 목표 ${h.target_min}분\n${h.hint ? `힌트 ${h.hint}단계` : '힌트 없음'}${h.peeked ? ', 다른 풀이 봄' : ''}  →  ${OUT[h.outcome][0]}\n단계 ${move}  ·  ${mmdd(h.at)}`;
 }
 // the open track: its own level scale, problem and date under each round, time against target, hints, then every round
 function trackDetail(T, t) {
@@ -1630,14 +1644,14 @@ function trackDetail(T, t) {
   const marks = hs.map((h, i) => `<span class="om ${h.outcome}" style="left:${X(i + 1)}%;top:${Y(h.before)}px;--o:${OC[h.outcome]}"><i></i></span>`).join('');
   // one label per round while they fit, else every k-th (the last one always)
   const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor((T.el.clientWidth - 240) / 52))));
-  const xl = hs.map((h, i) => (i % every && i !== n - 1) ? '' : `<span style="left:${X(i + 1)}%"><b>${h.id}</b>${h.at.slice(5, 10).replace('-', '/')}</span>`).join('');
+  const xl = hs.map((h, i) => (i % every && i !== n - 1) ? '' : `<span style="left:${X(i + 1)}%"><b>${h.id}</b>${mmdd(h.at)}</span>`).join('');
   const tmax = Math.max(...hs.flatMap(h => [h.min, h.target_min])) * 1.12, TH = 60, bw = `min(12px, ${45 / n}%)`;
   const bars = hs.map((h, i) => `<i class="${h.min > h.target_min ? 'over' : ''}" style="left:${X(i + 1)}%;width:${bw};height:${Math.max(2, h.min / tmax * TH)}px"></i>
     <s style="left:${X(i + 1)}%;width:min(26px, ${70 / n}%);bottom:${h.target_min / tmax * TH}px"></s>`).join('');
   const pips = hs.map((h, i) => `<span style="left:${X(i + 1)}%">${[1, 2, 3].map(k => `<i class="${h.hint >= k ? 'on' : ''}"></i>`).join('')}</span>`).join('');
   const zones = hs.map((h, i) => `<span style="left:${X(i + 1)}%;width:${100 / n}%" data-act="openq" data-id="${h.id}" data-tip="${esc(roundTip(h))}"></span>`).join('');
   const rows = [...hs].reverse().map(h => `<div class="xr" data-act="openq" data-id="${h.id}">
-      <span class="d">${h.at.slice(5, 10).replace('-', '/')}</span><span class="id">${h.id}</span><span class="tt">${esc(h.title)}</span>
+      <span class="d">${mmdd(h.at)}</span><span class="id">${h.id}</span><span class="tt">${esc(h.title)}</span>
       <span class="tr" style="color:${tc(h.tier)}">${h.tier}</span><span class="rs ${h.result === 'AC' ? 'ac' : 'wa'}">${RL[h.result]}</span>
       <span class="tm ${h.min > h.target_min ? 'over' : ''}">${h.min}<s>/${h.target_min}분</s></span>
       <span class="ht">${h.hint ? `힌트 ${h.hint}` : '힌트 없음'}${h.peeked ? ' · 봄' : ''}</span>
@@ -1794,7 +1808,7 @@ function renderS2() {
 function drawHints(id) {
   const P = PR[id], r = P.record, L = lo(id), cb = $('#cb');
   const locked = isDone(id) && !L.sess, rd = round(r);
-  const hs = (r.hints || []).filter(h => (h.round || 0) === (locked ? rd - 1 : rd));
+  const hs = roundHints(r, locked ? rd - 1 : rd);
   const hst = r.hint_status || 'none', next = hs.length + 1, hrun = hst === 'running', key = `hint:${id}`;
   const lv = !locked && liveOn(key, hrun, hst !== 'error' && hs.length ? hs.at(-1).text : '');
   const now = lv && !hrun ? hs.at(-1) : null;   // the hint that just arrived and is still being written out
@@ -1887,7 +1901,7 @@ function renderStatus() {
     const ring = `<svg class="ring" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5" stroke="var(--line2)"/><circle cx="6.5" cy="6.5" r="5" stroke="${over ? 'var(--wa)' : 'var(--tier)'}" stroke-dasharray="${C * p} ${C}"/></svg>`;
     const fin = isDone(id) && !L.sess;
     left += `<button class="${running ? (over ? 'over' : 'on') : ''}" data-act="${fin ? 'retry' : 'timer'}" data-id="${id}" data-tip="${fin ? '다시 풀기' : !L.sess ? '타이머 시작' : running ? '일시정지' : '계속'}  목표 ${P.info.target_min}분${L.sess ? ' · 우클릭: 시간 고치기' : ''}">${L.sess ? ring : ci(fin ? 'debug-restart' : 'watch')}${L.sess ? fmt(el) + (running ? '' : ' 멈춤') : fin ? '다시 풀기' : '시작'}</button>`;
-    const hs = (P.record.hints || []).filter(h => (h.round || 0) === round(P.record));
+    const hs = roundHints(P.record, round(P.record));
     left += `<button data-act="s2" data-v="hint" data-tip="힌트">${P.record.hint_status === 'running' ? spin() : ci('lightbulb')}${hs.length}</button>`;
   }
   const jobs = UI.tabs.map(k => parseKey(k).id).filter((v, i, a) => v && a.indexOf(v) === i).flatMap(i => {
@@ -1898,7 +1912,7 @@ function renderStatus() {
   if (ST.sync.status === 'running') jobs.push(['set', '동기화']);
   left += jobs.map(([k, l]) => k.startsWith('sol:') ? `<button data-act="opensol" data-id="${k.slice(4)}">${spin()}${esc(l)}</button>` : `<button data-act="open" data-k="${k}">${spin()}${esc(l)}</button>`).join('');
   if (kind === 'code') {
-    if (L.run?.state === 'done') right += `<button class="${L.run.cls}" data-act="ptab" data-v="run">${ci(L.run.cls === 'ok' ? 'pass' : L.run.cls === 'bad' ? 'error' : 'check')}${esc(L.run.head)}</button>`;
+    if (L.run?.state === 'done') right += `<button class="${L.run.cls}" data-act="ptab" data-v="run">${runIcon(L.run.cls)}${esc(L.run.head)}</button>`;
     right += `<button data-act="langmenu" data-id="${id}" data-tip="언어">${esc(langLabel(L.lang))}</button>`;
   }
   const days = examDays();
@@ -1946,12 +1960,12 @@ function palette() {
   document.body.append(p);
   const inp = $('input', p), ul = $('ul', p);
   let items = [], sel = 0;
-  const icon = x => x.status === 'done' ? (x.last_result === 'AC' ? ci('pass', 'vi ac') : ci('circle-slash', 'vi wa')) : x.retry_after ? ci('clock', 'vi mu') : `<i class="tdot" style="background:${tierKnown(x.id) ? tc(x.tier) : 'var(--faint)'}"></i>`;
+  const icon = x => x.status === 'done' ? vIcon(x.last_result) : x.retry_after ? ci('clock', 'vi mu') : `<i class="tdot" style="background:${tierKnown(x.id) ? tc(x.tier) : 'var(--faint)'}"></i>`;
   const draw = () => {
     const q = inp.value.trim().toLowerCase();
     items = ST.queue.filter(x => !q || String(x.id).includes(q) || (x.title || '').toLowerCase().includes(q)).slice(0, 60);
     sel = Math.min(sel, Math.max(0, items.length - 1));
-    ul.innerHTML = items.map((x, i) => `<li class="${i === sel ? 'on' : ''}" data-i="${i}">${icon(x)}<span>${x.id}</span><span class="t">${esc(x.title)}</span><span class="r">${x.id === ST.next ? '다음' : x.status === 'done' ? '' : x.retry_after ? x.retry_after.slice(5).replace('-', '/') : ''}</span></li>`).join('') || '<li class="faint" style="cursor:default">없어요</li>';
+    ul.innerHTML = items.map((x, i) => `<li class="${i === sel ? 'on' : ''}" data-i="${i}">${icon(x)}<span>${x.id}</span><span class="t">${esc(x.title)}</span><span class="r">${x.id === ST.next ? '다음' : x.status === 'done' ? '' : x.retry_after ? mmdd(x.retry_after) : ''}</span></li>`).join('') || '<li class="faint" style="cursor:default">없어요</li>';
     $('li.on', ul)?.scrollIntoView({block: 'nearest'});
   };
   const close = () => { p.remove(); document.removeEventListener('pointerdown', out); };
@@ -2034,8 +2048,8 @@ const ACT = {
     renderS2();
   },
   uncite: () => { const id = ctxId(); if (id) { lo(id).quote = ''; renderS2(); $('#qaIn')?.focus(); } },
-  sync: async () => { try { await api('/api/sync', {refresh_all: false}); ST.sync.status = 'running'; } catch (e) { toast(e.message); } TB.set?.draw(); renderStatus(); },
-  syncall: async () => { try { await api('/api/sync', {refresh_all: true}); ST.sync.status = 'running'; } catch (e) { toast(e.message); } TB.set?.draw(); renderStatus(); },
+  sync: () => startSync(false),
+  syncall: () => startSync(true),
   'code+': () => setCode(codeSize + 1),
   'code-': () => setCode(codeSize - 1),
 };
