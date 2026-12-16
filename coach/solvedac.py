@@ -28,10 +28,11 @@ def load_creds(data_dir: Path):
     return (cid, sec) if cid and sec else None
 
 
-def get(data_dir: Path, path: str, params=None, retries=2):
-    creds = load_creds(data_dir)
+def get(data_dir: Path, path: str, params=None, retries=2, creds=None):
+    """GET from the API with the saved keys, or with `creds` (id, secret) to test keys before saving them."""
+    creds = creds or load_creds(data_dir)
     if not creds:
-        raise SolvedAcError("data/solvedac.json에 client_id와 client_secret을 넣어주세요")
+        raise SolvedAcError("solved.ac 앱 키가 없어요. 설정에서 먼저 넣어 주세요")
     url = BASE + path + ("?" + urllib.parse.urlencode(params) if params else "")
     req = urllib.request.Request(url, headers={
         "x-client-id": creds[0], "x-client-secret": creds[1],
@@ -48,7 +49,7 @@ def get(data_dir: Path, path: str, params=None, retries=2):
                 wait = 2
             if wait <= 30:
                 time.sleep(max(wait, 0))
-                return get(data_dir, path, params, retries - 1)
+                return get(data_dir, path, params, retries - 1, creds)
         try:
             err = json.loads(body).get("error", {})
             msg = err.get("message") or err.get("code") if isinstance(err, dict) else str(err)

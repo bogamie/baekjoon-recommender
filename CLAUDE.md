@@ -53,7 +53,7 @@ make PORT=9000  # other port
 | `data/` | all user state (JSON + code files), its own git repo when connected; `cache/` and `solvedac.json` are git-ignored there |
 
 ## Data model (`data/`, full schemas in docs/server.md)
-- `settings.json`: exam name/date (optional), BOJ `handle`, `language` (`cpp`/`c`/`py`/`java`), `ai` (`claude`/`gemini`/`codex`).
+- `settings.json`: exam name/date (optional), BOJ `handle`, `language` (`cpp`/`c`/`py`/`java`), `ai` (`claude`/`gemini`/`codex`), `targets[]` (companies), `start_level`, `setup_seen[]`/`setup_done` (시작하기).
 - `problems.json`: the catalog `{id: {title, tier, topic, level, tags[], synced_at, track?}}`.
 - `plan.json`: `groups[]` and an ordered `queue[]`.
   - `reason` is shown **before** solving and must not give the technique away; `why` is shown after the verdict.
@@ -95,6 +95,7 @@ make PORT=9000  # other port
 - Before changing the concept, confirm with ASCII previews and the frontend-design skill.
 - Tier, topic, tags and `why` stay **hidden while solving** and appear after the verdict, because showing the technique first cancels the interleaving benefit.
 - No manual problem adding and no skipping in the UI: `/api/plan/add` and `/api/skip` are for the terminal.
+- **시작하기** (first run, 2026-12-16): a Get Started-style tab for new users (keys, handle, target companies, language/AI, start level → a first plan of one problem per track, no AI). It never opens for existing data.
 
 ## Coaching from the terminal (when the user asks Claude directly)
 1. Read `data/records/*/meta.json` and the attempt code files.

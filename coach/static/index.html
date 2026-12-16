@@ -122,7 +122,7 @@ input,textarea,select{font:inherit;color:inherit}
 .view{display:none;height:100%;min-height:0}
 .view.on{display:block}
 
-.codev.on{display:grid;grid-template-rows:30px minmax(0,1fr)}
+.codev.on{display:grid;grid-template-rows:30px minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
 .codev.bare.on{grid-template-rows:minmax(0,1fr)}
 .crumb{display:flex;align-items:center;gap:8px;padding:0 12px 0 16px;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;border-bottom:1px solid var(--line)}
 .crumb b{color:var(--ink);font-weight:500}
@@ -378,6 +378,53 @@ select.in,.in.sm{width:170px}
 .acct{color:var(--mute)}
 .acct .tg{font-weight:600}
 .acct .m{color:var(--faint);font-size:12px}
+/* 시작하기 (first run): VS Code's Get Started walkthrough; one step open at a time */
+.stw{max-width:720px;padding:34px 40px 80px}
+.stw h2{font-size:20px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+.stw .sub{display:flex;align-items:center;gap:12px;color:var(--mute);margin:6px 0 22px}
+.stp{display:flex;gap:3px;margin-left:auto}
+.stp i{width:18px;height:3px;border-radius:2px;background:var(--line2);corner-shape:round}
+.stp i.on{background:var(--ink2)}
+.stw .sub .m{color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums;min-width:22px;text-align:right}
+.sst{border:1px solid transparent;border-radius:var(--r-l);margin:4px -14px}   /* same margin open or closed, so titles don't move */
+.sst.open{background:var(--card);border-color:var(--line)}
+.sst .sh{width:100%;display:grid;grid-template-columns:18px minmax(0,auto) minmax(0,1fr);align-items:center;gap:10px;height:40px;padding:0 14px;border-radius:var(--r-l);text-align:left;color:var(--ink2)}
+.sst:not(.open) .sh:hover{background:var(--hover)}
+.sst .sh .codicon{color:var(--faint)}
+.sst.done .sh .codicon{color:var(--ac)}
+.sst.open .sh span:first-of-type{color:var(--ink);-webkit-text-stroke:.45px currentColor}   /* bold by stroke: a heavier weight changes glyph widths, which read as a twitch */
+.sst .sh .sm{color:var(--mute);font-size:12.5px;font-weight:400;justify-self:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:flex;align-items:center;gap:6px}
+.sst .sb{padding:0 16px 16px 42px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.sst .ds{color:var(--mute);font-size:12.5px;line-height:1.6}
+.sst .ds,.sst .ok,.setw .ds{word-break:keep-all;overflow-wrap:anywhere}   /* Korean wraps between words, not inside them */
+.sst .ds a,.setw .ds a{color:var(--ink2);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+.sst .ds a:hover,.setw .ds a:hover{text-decoration-color:var(--mute)}
+.sst code,.setw .ds code,.snote code{font:12px var(--mono);color:var(--ink2);background:var(--input);padding:1px 5px;border-radius:5px}
+.sst .lb2{font-size:12.5px;font-weight:600;color:var(--ink2);margin-top:4px}
+.sst .row2{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px}
+.sst .ok{display:flex;align-items:flex-start;gap:7px;color:var(--mute);font-size:12.5px;line-height:1.6}
+.sst .ok .codicon{margin-top:2px}
+.sst .ok.good .codicon{color:var(--ac)}
+.sst .ok.warn .codicon{color:var(--tr-g)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:28px;padding:0 11px;border:1px solid var(--line2);border-radius:var(--r-m);color:var(--mute);font-size:12.5px;white-space:nowrap}
+.chip:hover:not(:disabled){color:var(--ink2);border-color:var(--mute)}
+.chip.on{background:var(--sel);border-color:var(--mute);color:var(--ink)}
+.chip:disabled{opacity:.45;cursor:default}
+.in.tgin{width:150px}   /* not .xs: the 실력 tab's .xs has pointer-events:none */
+.btn.pri{background:var(--sel);border-color:var(--mute);color:var(--ink)}
+.kf{display:flex;flex-wrap:wrap;gap:8px}
+.kmsg:empty{display:none}
+.kmsg .errl{margin:0}
+.fpl{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--ink2);min-width:260px}
+.fpl div{display:grid;grid-template-columns:52px 1fr;gap:8px;height:22px;align-items:center}
+.fpl span:first-child{color:var(--mute);font-variant-numeric:tabular-nums}
+.lvstep span{min-width:44px;font:600 13px var(--mono)}
+.snote{display:flex;align-items:flex-start;gap:9px;border:1px solid var(--line);border-radius:var(--r-m);padding:9px 6px 9px 14px;margin:-6px -14px 14px;color:var(--mute);font-size:12.5px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+.snote>.codicon{margin-top:3px}
+.snote span{flex:1}
+.snote code{white-space:nowrap}
+.snote .ico{width:22px;height:22px;margin-top:-1px}
 .saved{color:var(--faint);font-size:12px;display:flex;align-items:center;gap:4px}
 
 /* coach side panel */
@@ -519,6 +566,7 @@ select.in,.in.sm{width:170px}
       <button data-act="side" data-v="log" data-tip="지난 풀이" aria-label="지난 풀이"><i class="codicon codicon-history"></i></button>
       <button data-act="open" data-k="skill" data-tip="실력" aria-label="실력"><i class="codicon codicon-graph-line"></i></button>
       <span class="gap"></span>
+      <button class="hidden" id="actStart" data-act="open" data-k="start" data-tip="시작하기" aria-label="시작하기"><i class="codicon codicon-rocket"></i></button>
       <button class="last" data-act="open" data-k="set" data-tip="설정" aria-label="설정"><i class="codicon codicon-settings-gear"></i></button>
     </nav>
     <aside class="card side" id="side"><div class="hd" id="sideHd"></div><div class="body" id="sideIn"></div></aside>
@@ -1033,6 +1081,8 @@ function sec(key, title, n, body) {
 function renderSide() {
   $$('#act [data-act=side]').forEach(b => b.classList.toggle('on', UI.sideOpen && b.dataset.v === UI.side));
   $('#act [data-k=skill]').classList.toggle('on', UI.active === 'skill');
+  $('#actStart').classList.toggle('hidden', !!ST?.settings.setup_done);   // only until 시작하기 is finished
+  $('#actStart').classList.toggle('on', UI.active === 'start');
   $('#side').classList.toggle('hidden', !UI.sideOpen); $('#sashL').classList.toggle('hidden', !UI.sideOpen);
   $('#side').style.width = UI.w.side + 'px';
   if (!ST || !UI.sideOpen) return;
@@ -1051,6 +1101,7 @@ function renderSide() {
     let nextHtml;
     if (nx) nextHtml = rowHtml(nx, boj(nx) + play(nx), 'cur');
     else if (UI.refill === 'run') nextHtml = `<div class="emp">${thinkLine('새 문제를 고르는 중')}</div>`;
+    else if (!ST.sync.has_keys || (!ST.queue.length && !ST.settings.setup_done)) nextHtml = `<div class="emp"><span>아직 계획이 없어요</span></div>`;
     else nextHtml = `<div class="emp"><span>남은 문제가 없어요</span><button class="btn" data-act="refill">${ci('add')}새 문제 받기</button></div>`;
     el.innerHTML = `<div class="sec" style="cursor:default">${ci('chevron-down')}다음</div><div id="nextRow">${nextHtml}</div>`
       + (rest.length ? sec('rest', '남은 문제', rest.length, rest.map(x => rowHtml(x, boj(x))).join('')) : '')
@@ -1078,6 +1129,7 @@ function tabMeta(k) {
     case 'fb': return {icon: 'note', label: String(id), tip: '피드백 · 모범 답안'};
     case 'att': return {icon: 'history', label: `${id} #${n}`, tip: `${n}번째 제출`};
     case 'set': return {icon: 'settings-gear', label: '설정'};
+    case 'start': return {icon: 'rocket', label: '시작하기'};
     case 'overall': return {icon: 'sparkle', label: '전체 리뷰'};
     case 'skill': return {icon: 'graph-line', label: '실력'};
     case 'fx': return {icon: 'pulse', label: '로딩 효과', tip: '디버그: 기다리는 동안의 효과 모음'};
@@ -1527,8 +1579,9 @@ BUILD.set = async T => {
   const s = ST.settings;
   T.el.innerHTML = `<div class="setw">
     <h3>시험</h3>
-    <div class="it"><div class="lb">시험 이름</div><div class="ds">비워 두면 D-day 없이 기업 코딩테스트 전반을 기준으로 코칭해요.</div><div class="ctl"><input class="in" data-s="exam_name" placeholder="예: 삼성 SW 역량테스트"></div></div>
+    <div class="it"><div class="lb">시험 이름</div><div class="ds">비워 두면 D-day 없이 기업 코딩테스트 전반을 기준으로 코칭해요.</div><div class="ctl"><input class="in" data-s="exam_name" placeholder="예: 상반기 공채 코딩테스트"></div></div>
     <div class="it"><div class="lb">시험 날짜</div><div class="ctl"><input class="in sm" type="date" data-s="exam_date"></div></div>
+    <div class="it"><div class="lb">목표 기업</div><div class="ds">코치가 이 기업들의 시험 형식에 맞춰 봐 줘요.</div><div class="ctl" id="tgRow"></div></div>
     <h3>코드</h3>
     <div class="it"><div class="lb">언어</div><div class="ds">새로 여는 문제에 쓸 언어예요.</div><div class="ctl"><select class="in" data-s="language">${Object.entries(ST.langs).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('')}</select></div></div>
     <div class="it"><div class="lb">글자 크기</div><div class="ctl"><div class="step"><button data-act="code-" data-tip="작게  Ctrl+-">${ci('remove')}</button><span class="cs-val">${codeSize}</span><button data-act="code+" data-tip="크게  Ctrl+=">${ci('add')}</button></div></div></div>
@@ -1539,6 +1592,9 @@ BUILD.set = async T => {
     <h3>solved.ac</h3>
     <div class="it"><div class="lb">백준 아이디</div><div class="ds">이미 맞힌 문제를 계획과 추천에서 빼요.</div><div class="ctl"><input class="in sm" data-s="handle" spellcheck="false"></div></div>
     <div class="it"><div class="lb">동기화</div><div class="ctl acct" id="syncRow"></div></div>
+    <div class="it"><div class="lb">앱 키</div><div class="ds">${ext(KEYS_URL, 'solved.ac 개발자 페이지')}에서 만든 앱의 키예요. 이 컴퓨터의 <code>data/solvedac.json</code>에만 저장돼요.</div><div class="ctl" id="keyRow" style="flex-direction:column;align-items:flex-start">${keyForm()}</div></div>
+    <h3>처음 설정</h3>
+    <div class="it"><div class="lb">시작하기</div><div class="ds">처음 설정 단계를 다시 열어요.</div><div class="ctl"><button class="btn" data-act="open" data-k="start">${ci('rocket')}다시 열기</button></div></div>
     <p class="saved hidden" id="savedMsg">${ci('check')}저장했어요</p>
   </div>`;
   const saved = () => { const m = $('#savedMsg'); m.classList.remove('hidden'); clearTimeout(T.mt); T.mt = setTimeout(() => m.classList.add('hidden'), 1500); };
@@ -1555,13 +1611,18 @@ BUILD.set = async T => {
     inp.addEventListener(inp.tagName === 'SELECT' || inp.type === 'date' ? 'change' : 'input', save);
   });
   $('#docW', T.el).addEventListener('change', e => { setDocW(e.target.value); saved(); });
+  const drawTg = () => { $('#tgRow', T.el).innerHTML = targetChips(); };
+  bindSetup(T.el, {
+    keys: () => { $('#keyRow', T.el).innerHTML = keyForm(); drawSync(T); saved(); },
+    targets: () => { drawTg(); saved(); }});
+  drawTg();
   T.draw = () => drawSync(T);
   drawSync(T);
 };
 function drawSync(T) {
   const el = $('#syncRow', T.el); if (!el) return;
   const y = ST.sync, run = y.status === 'running';
-  if (!y.has_keys) { el.innerHTML = `<span>solved.ac 앱 키가 없어요. <code>data/solvedac.json</code>에 넣고 새로고침하세요.</span>`; return; }
+  if (!y.has_keys) { el.innerHTML = `<span>solved.ac 앱 키가 없어요. 아래 앱 키를 먼저 넣어 주세요.</span>`; return; }
   const u = y.user;
   el.innerHTML = `${u ? `<span class="tg" style="color:${tc(u.tier)}">${esc(u.tier)}</span><span>${u.solved_count}문제 맞힘</span>` : ''}
     ${run ? thinkLine('동기화하는 중') : y.status === 'error' ? `<span class="errl" style="margin:0">${ci('error')}${esc(y.error)}</span>` : y.at ? `<span class="m">${esc(mmdd(y.at) + ' ' + y.at.slice(11, 16))}</span>` : ''}
@@ -1572,6 +1633,184 @@ async function startSync(all) {
   try { await api('/api/sync', {refresh_all: all}); ST.sync.status = 'running'; } catch (e) { toast(e.message); }
   TB.set?.draw(); renderStatus();
 }
+
+/* ================= 시작하기 tab (first run) ================= */
+// VS Code's Get Started walkthrough: five steps in order, one open at a time; each saves as it goes.
+const KEYS_URL = 'https://backstage.solved.ac/ko/developer/apps';
+const TARGETS = ['카카오', '네이버', '라인', '쿠팡', '토스', '우아한형제들', '현대오토에버', 'LG', 'SK', '삼성'];
+const ext = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+const okLine = (cls, icon, html) => `<div class="ok ${cls}">${ci(icon)}<span>${html}</span></div>`;
+const JDK = `JDK 17 이상(예: ${ext('https://adoptium.net', 'Temurin')})을 설치`;
+const INSTALL = {
+  cc: {win: `${ext('https://www.msys2.org', 'MSYS2')}를 설치하고 UCRT64 터미널에서 <code>pacman -S mingw-w64-ucrt-x86_64-gcc</code>를 실행한 뒤, <code>C:\\msys64\\ucrt64\\bin</code>을 PATH에 넣어 주세요.`,
+       mac: '터미널에서 <code>xcode-select --install</code>을 실행해 주세요.',
+       linux: '<code>sudo apt install g++</code>처럼 배포판의 패키지 관리자로 설치해 주세요.'},
+  java: {win: JDK + '하고 PATH에 넣어 주세요.', mac: JDK + '해 주세요.',
+         linux: '<code>sudo apt install default-jdk</code>처럼 JDK를 설치해 주세요.'},
+};
+const AI_HOME = {claude: 'https://code.claude.com/docs', gemini: 'https://github.com/google-gemini/gemini-cli', codex: 'https://github.com/openai/codex'};
+const STEPS = [['keys', 'solved.ac 앱 키'], ['handle', '백준 아이디'], ['target', '목표 기업'], ['tools', '언어와 AI 코치'], ['plan', '시작 난이도와 첫 계획']];
+
+const keyForm = () => `<form class="kf"><input class="in sm" data-f="cid" placeholder="Client ID" spellcheck="false" autocomplete="off"><input class="in sm" type="password" data-f="sec" placeholder="Client Secret" autocomplete="off"><button class="btn">${ci('check')}확인</button></form><div class="kmsg"></div>`;
+async function saveKeys(root) {
+  const v = f => $(`[data-f=${f}]`, root).value, m = $('.kmsg', root), b = $('.kf button', root);
+  b.disabled = true; m.innerHTML = thinkLine('solved.ac에 확인하는 중');
+  try { await api('/api/keys', {client_id: v('cid'), client_secret: v('sec')}); await refreshState(); renderStatus(); return true; }
+  catch (e) { m.innerHTML = `<span class="errl">${ci('error')}${esc(e.message)}</span>`; b.disabled = false; return false; }
+}
+function targetChips() {
+  const mine = ST.settings.targets || [];
+  return `<div class="chips">${[...TARGETS, ...mine.filter(t => !TARGETS.includes(t))].map(t =>
+    `<button class="chip ${mine.includes(t) ? 'on' : ''}" data-go="tg" data-v="${esc(t)}">${esc(t)}</button>`).join('')}<input class="in tgin" data-f="tgnew" placeholder="직접 입력 후 Enter" spellcheck="false"></div>`;
+}
+async function toggleTarget(t, add = false) {   // a chip toggles; typing a name only adds it
+  const mine = ST.settings.targets || [];
+  if (add && mine.includes(t)) return;
+  await setSettings({targets: mine.includes(t) ? mine.filter(x => x !== t) : [...mine, t]});
+}
+async function setSettings(body) {
+  try { ST.settings = await api('/api/settings', body); return true; } catch (e) { toast(e.message); return false; }
+}
+// the keys form and the company chips, in both 설정 and 시작하기; `on` redraws after a change
+function bindSetup(el, on) {
+  el.addEventListener('submit', async e => { e.preventDefault(); if (await saveKeys(e.target.parentElement)) on.keys(); });
+  el.addEventListener('click', async e => {
+    const b = e.target.closest('[data-go=tg]');
+    if (b) { await toggleTarget(b.dataset.v); on.targets(); }
+  });
+  // a typed company on keyup: Enter that ends a Hangul composition only sends a keydown marked isComposing
+  el.addEventListener('keyup', async e => {
+    if (e.key !== 'Enter' || e.isComposing || e.target.dataset.f !== 'tgnew' || !e.target.value.trim()) return;
+    const t = e.target.value.trim(); e.target.value = '';
+    await toggleTarget(t, true); on.targets(); $('[data-f=tgnew]', el)?.focus();
+  });
+}
+
+function stepDone(k) {
+  if (k === 'keys') return ST.sync.has_keys;
+  if (k === 'plan') return ST.queue.length > 0;
+  return (ST.settings.setup_seen || []).includes(k);
+}
+function stepSummary(k) {
+  const s = ST.settings, y = ST.sync, u = y.user;
+  if (k === 'keys') return '연결됨';
+  if (k === 'handle') {
+    if (!s.handle) return '건너뜀';
+    if (y.status === 'running') return `${esc(s.handle)} ${thinkLine('가져오는 중')}`;
+    return esc(s.handle) + (u ? ` <span style="color:${tc(u.tier)}">${esc(u.tier)}</span> ${u.solved_count}문제` : '');
+  }
+  if (k === 'target') return esc((s.targets || []).join(', ') || '정하지 않음') + (s.exam_date ? `, ${esc(s.exam_date)}` : '');
+  if (k === 'tools') return `${esc(ST.langs[s.language]?.label || s.language)}, ${ST.ais?.[s.ai]?.found ? esc(ST.ais[s.ai].label) : 'AI 없음'}`;
+  if (k === 'plan') return `${ST.queue.length}문제`;
+}
+function stepBody(T, k) {
+  const s = ST.settings, y = ST.sync, os = ST.os || 'linux';
+  const next = (label = '다음') => `<button class="btn pri" data-go="next" data-v="${k}">${label}</button>`;
+  if (k === 'keys') return `<div class="ds">문제를 고르고 확인할 때 solved.ac API를 써요. ${ext(KEYS_URL, 'solved.ac 개발자 페이지')}에 로그인해서 새 앱을 만들고, 받은 Client ID와 Client Secret을 넣어 주세요. 키는 이 컴퓨터의 <code>data/solvedac.json</code>에만 저장돼요.</div>
+    ${y.has_keys ? okLine('good', 'pass', '연결돼 있어요. 바꿀 때만 다시 넣으세요.') : ''}${keyForm()}`;
+  if (k === 'handle') return `<div class="ds">solved.ac 티어로 시작 난이도를 추천하고, 백준에서 이미 맞힌 문제는 계획에서 빼요. 계정이 없으면 건너뛰어도 돼요.</div>
+    <div class="row2"><input class="in sm" data-f="handle" value="${esc(s.handle)}" placeholder="아이디" spellcheck="false">${next()}<button class="btn" data-go="skip" data-v="handle">건너뛰기</button></div>`;
+  if (k === 'target') return `<div class="ds">여러 개 골라도 돼요. 코치가 그 기업의 시험 형식에 맞춰 봐 줘요. 정하지 않았으면 그냥 넘어가세요.</div>
+    ${targetChips()}
+    <div class="lb2">시험 날짜</div><div class="row2"><input class="in sm" type="date" data-f="date" value="${esc(s.exam_date)}"><span class="ds">없으면 비워 두세요</span></div>
+    ${next()}`;
+  if (k === 'tools') {
+    const L = ST.langs[s.language] || {}, tool = L.tool;
+    const langOk = !tool ? okLine('good', 'pass', '따로 설치할 게 없어요.')
+      : L.found ? okLine('good', 'pass', `<code>${tool}</code>가 있어요.`)
+      : okLine('warn', 'warning', `<code>${tool}</code>를 찾지 못했어요. ${INSTALL[s.language === 'java' ? 'java' : 'cc'][os]}`);
+    const ais = Object.entries(ST.ais || {}), miss = ais.filter(([, v]) => !v.found), none = miss.length === ais.length;
+    return `<div class="lb2">언어</div><div class="chips">${Object.entries(ST.langs).map(([key, v]) => `<button class="chip ${key === s.language ? 'on' : ''}" data-go="lang" data-v="${key}">${esc(v.label)}</button>`).join('')}</div>${langOk}
+      <div class="lb2">AI 코치</div><div class="ds">피드백, 힌트, 모범 답안, 질문을 맡을 프로그램이에요. 이 컴퓨터에 설치하고 로그인해 둔 것만 고를 수 있어요.</div>
+      <div class="chips">${ais.map(([key, v]) => `<button class="chip ${v.found && key === s.ai ? 'on' : ''}" data-go="ai" data-v="${key}" ${v.found ? '' : 'disabled'}>${esc(v.label)}</button>`).join('')}<button class="ico" data-go="recheck" data-tip="다시 확인">${ci('refresh')}</button></div>
+      ${miss.length ? okLine(none ? 'warn' : '', none ? 'warning' : 'info', `설치 안 됨: ${miss.map(([key, v]) => ext(AI_HOME[key], esc(v.label))).join(', ')}. 설치하고 터미널에서 한 번 실행해 로그인하면 30초쯤 뒤 여기서 고를 수 있어요.${none ? ' 없어도 풀 수는 있지만 피드백과 힌트는 받을 수 없어요.' : ''}`) : ''}
+      ${next()}`;
+  }
+  if (k === 'plan') {
+    if (ST.queue.length) {
+      const items = ST.upcoming?.length ? ST.upcoming.map(qItem).filter(Boolean) : ST.queue;
+      return `<div class="ds">계획이 준비됐어요. 유형과 티어는 풀고 나서 보여요.</div>
+        <div class="fpl">${items.slice(0, 12).map(x => `<div><span>${x.id}</span><span>${esc(x.title)}</span></div>`).join('')}</div>
+        <button class="btn pri" data-go="finish">${ci('play')}첫 문제 열기</button>`;
+    }
+    const u = ST.sync.user, lv = T.lv ??= ST.settings.start_level || ST.start.suggest, rounds = ST.ladder.some(t => t.rounds);
+    const why = rounds ? '이미 푼 기록이 있어서 지금 단계에서 이어 가요.'
+      : u?.tier ? `solved.ac 티어 ${esc(u.tier)}를 보고 고른 시작점이에요. 쉬우면 금방 올라가고, 막히면 내려가요.`
+      : '처음이면 S5부터 시작하길 추천해요. 쉬우면 금방 올라가고, 막히면 내려가요.';
+    return `<div class="ds">${why} 유형마다 이 난이도 근처에서 많이 풀린 문제를 하나씩 골라요.</div>
+      ${rounds ? '' : `<div class="step lvstep"><button data-go="lv" data-v="-1" data-tip="쉽게">${ci('chevron-left')}</button><span style="color:${tc(LVT(lv))}">${LVT(lv)}</span><button data-go="lv" data-v="1" data-tip="어렵게">${ci('chevron-right')}</button></div>`}
+      ${T.making ? thinkLine('문제를 고르는 중') : `<button class="btn pri" data-go="plan" ${ST.sync.has_keys ? '' : 'disabled'}>${ci('list-ordered')}첫 계획 만들기</button>`}
+      ${ST.sync.has_keys ? '' : okLine('warn', 'warning', 'solved.ac 앱 키를 먼저 넣어 주세요.')}
+      ${T.err ? `<span class="errl">${ci('error')}${esc(T.err)}</span>` : ''}`;
+  }
+}
+// one step open at a time. T.opened: the step the user opened by its title (null: closed it);
+// undefined: the first unfinished one, or the last (첫 문제 열기) when all are done
+function openStep(T) {
+  if (T.opened !== undefined) return T.opened;
+  return STEPS.find(([x]) => !stepDone(x))?.[0] ?? (ST.settings.setup_done ? null : 'plan');
+}
+function drawStart(T) {
+  const done = STEPS.map(([k]) => stepDone(k)), n = done.filter(Boolean).length, open = openStep(T);
+  // keep what is being typed (a sync ending redraws the tab)
+  const val = {}; $$('input[data-f]', T.el).forEach(i => { val[i.dataset.f] = i.value; });
+  const a = document.activeElement, focus = T.el.contains(a) ? a.dataset?.f : null, caret = focus ? a.selectionStart : null;
+  T.el.innerHTML = `<div class="stw">
+    <h2>코딩테스트 연습 준비</h2>
+    <div class="sub"><span>${n === STEPS.length ? '준비가 끝났어요.' : '다섯 단계를 마치면 첫 문제가 열려요.'}</span><span class="stp">${done.map(d => `<i class="${d ? 'on' : ''}"></i>`).join('')}</span><span class="m">${n}/${STEPS.length}</span></div>
+    ${!ST.queue.length && !store.get('startNoteHidden', false) ? `<div class="snote">${ci('info')}<span>다른 컴퓨터에서 이미 쓰고 있다면 여기서 시작하지 말고, 터미널에서 <code>${ST.os === 'win' ? 'kote setup &lt;기록 저장소 주소&gt;' : 'make setup REPO=&lt;기록 저장소 주소&gt;'}</code>를 먼저 실행하세요. 기록과 계획을 그대로 받아 와요.</span><button class="ico" data-go="hidenote" data-tip="숨기기" aria-label="숨기기">${ci('close')}</button></div>` : ''}
+    ${STEPS.map(([k, title], i) => `<div class="sst${open === k ? ' open' : ''}${done[i] ? ' done' : ''}" data-step="${k}">
+      <button class="sh" data-go="step" data-v="${k}">${ci(done[i] ? 'pass-filled' : 'circle-large-outline')}<span>${title}</span><span class="sm">${done[i] && open !== k ? stepSummary(k) : ''}</span></button>
+      ${open === k ? `<div class="sb">${stepBody(T, k)}</div>` : ''}</div>`).join('')}
+  </div>`;
+  for (const [f, v] of Object.entries(val)) { const i = $(`input[data-f=${f}]`, T.el); if (i && i.type !== 'date' && f !== 'handle') i.value = v; }
+  if (focus) { const i = $(`input[data-f=${focus}]`, T.el); if (i) { i.focus(); try { i.setSelectionRange(caret, caret); } catch {} } }
+}
+BUILD.start = async T => {
+  T.el.classList.add('setv');
+  const go = async (b) => {
+    const k = b.dataset.v, s = ST.settings, seen = s.setup_seen || [];
+    const pass = async (extra = {}) => {
+      if (!(await setSettings({...extra, setup_seen: [...new Set([...seen, k])]}))) return;
+      if (k === 'handle') await refreshState();   // a new handle starts a sync for poll() to follow
+      T.opened = undefined; drawStart(T);
+    };
+    switch (b.dataset.go) {
+      case 'step': T.opened = openStep(T) === k ? null : k; return drawStart(T);   // the open one closes
+      case 'next':
+        if (k === 'handle') return pass({handle: $('[data-f=handle]', T.el).value.trim()});
+        return pass();
+      case 'skip': return pass({handle: ''});
+      case 'lang': if (await setSettings({language: b.dataset.v})) drawStart(T); return;
+      case 'ai': if (await setSettings({ai: b.dataset.v})) drawStart(T); return;
+      case 'recheck': await refreshState(); return drawStart(T);
+      case 'hidenote': store.set('startNoteHidden', true); return drawStart(T);
+      case 'lv': T.lv = Math.max(ST.start.min, Math.min(ST.start.max, T.lv + +b.dataset.v)); return drawStart(T);
+      case 'plan':
+        T.making = true; T.err = ''; drawStart(T);
+        try { await api('/api/setup/plan', {start_level: T.lv}); await refreshState(); }
+        catch (e) { T.err = e.message; }
+        T.making = false; T.opened = undefined; drawStart(T); render();
+        return;
+      case 'finish': {
+        if (!(await setSettings({setup_done: true}))) return;
+        const id = ST.next;
+        Object.assign(UI, {sideOpen: true, panel: true});   // the solving layout comes back with the first problem
+        closeTab('start');
+        if (id) openProblem(id);
+        return;
+      }
+    }
+  };
+  T.el.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && !b.disabled) go(b); });
+  T.el.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing && e.target.dataset.f === 'handle') go({dataset: {go: 'next', v: 'handle'}});
+  });
+  bindSetup(T.el, {keys: () => { T.opened = undefined; drawStart(T); }, targets: () => drawStart(T)});
+  T.el.addEventListener('change', e => { if (e.target.dataset.f === 'date') setSettings({exam_date: e.target.value}); });
+  T.draw = () => drawStart(T);
+  drawStart(T);
+};
 
 /* ================= overall review tab ================= */
 BUILD.overall = async T => {
@@ -1630,6 +1869,8 @@ function drawSkill(T) {
   if (T.anim) { cancelAnimationFrame(T.anim); T.anim = null; }
   const D = T.data, w = $('.skw', T.el);
   if (!D) { w.innerHTML = T.err ? `<p class="errl">${ci('error')}${esc(T.err)}</p>` : ''; return; }
+  w.style.height = D.global_tier ? '' : '100%';
+  if (!D.global_tier) { w.innerHTML = `<div class="center-msg"><span>시작 난이도를 정하면 유형별 실력이 여기 보여요.</span><button class="btn" data-act="open" data-k="start">${ci('rocket')}시작하기</button></div>`; return; }
   T.el.style.setProperty('--g', tc(D.global_tier));
   const st = ST.stats, u = ST.sync.user;
   const figs = [[st.solved, '맞힘'], [st.avg_min != null ? st.avg_min + '분' : '–', '평균 시간'], [st.today, '오늘']];
@@ -1842,16 +2083,19 @@ function calHtml(D, weeks, cs) {
 // The coach panel shows one thing per problem: hints while it is being solved (hints feed the ladder),
 // questions once it is finished (a question mid-solve would be help the ladder never sees).
 const s2Mode = id => id && isDone(id) && !lo(id).sess ? 'qa' : 'hint';
+// Like the bottom panel, it shows only where it has something to show: on a problem's tab (code, feedback,
+// attempt). UI.s2 stays the user's choice, so it comes back on the next problem tab.
 function renderS2() {
-  $('#side2').classList.toggle('hidden', !UI.s2); $('#sashR').classList.toggle('hidden', !UI.s2);
+  const id = ctxId(), show = !!(UI.s2 && id);
+  $('#side2').classList.toggle('hidden', !show); $('#sashR').classList.toggle('hidden', !show);
   $('#side2').style.width = UI.w.s2 + 'px';
-  if (!UI.s2) return;
-  const id = ctxId(), P = id ? PR[id] : null, mode = P ? s2Mode(id) : null;
+  if (!show) return;
+  const P = PR[id], mode = P ? s2Mode(id) : null;
   const nq = P ? (P.qa?.messages || []).filter(m => m.role === 'me').length : 0;
   $('#s2tabs').innerHTML = !mode ? '' : mode === 'hint' ? `<span class="on">힌트</span>` : `<span class="on">질문${nq ? `<span class="n">${nq}</span>` : ''}</span>`;
   const cb = $('#cb'), ask = $('#ask');
   $('#s2acts').innerHTML = mode === 'qa' && P?.qa?.messages?.length && P.qa.status !== 'running' ? `<button class="ico" data-act="qaclear" data-id="${id}" data-tip="대화 지우기">${ci('clear-all')}</button>` : '';
-  if (!P) { cb.innerHTML = `<div class="center-msg" style="height:auto;padding-top:40px">풀고 있는 문제는 힌트를, 끝낸 문제는 질문을 쓸 수 있어요</div>`; ask.innerHTML = ''; return; }
+  if (!P) { cb.innerHTML = ''; ask.innerHTML = ''; return; }   // the problem is still loading
   if (mode === 'hint') { drawHints(id); ask.innerHTML = ''; }
   else drawQA(id);
 }
@@ -2350,7 +2594,7 @@ async function poll() {
     const ov = ST.overall.status, sy = ST.sync.status;
     if (await refreshState()) {
       if (ov === 'running' && ST.overall.status !== 'running') TB.overall?.draw({done: true});
-      if (sy === 'running' && ST.sync.status !== 'running') TB.set?.draw();
+      if (sy === 'running' && ST.sync.status !== 'running') { TB.set?.draw(); TB.start?.draw(); }
       render();
     }
   }
@@ -2371,6 +2615,11 @@ async function boot() {
     if (!UI.tabs.includes(k)) UI.tabs.push(k);
     UI.active = k; history.replaceState(null, '', location.pathname);
   }
+  // first run: until 시작하기 is finished only that tab shows
+  if (!ST.settings.setup_done && !UI.tabs.includes('start')) {
+    UI.tabs.push('start'); UI.active = 'start';
+    Object.assign(UI, {sideOpen: false, panel: false, s2: null});
+  }
   if (location.hash === '#fx') {   // debug: the loading effects tab
     if (!UI.tabs.includes('fx')) UI.tabs.push('fx');
     UI.active = 'fx'; history.replaceState(null, '', location.pathname);
@@ -2379,7 +2628,7 @@ async function boot() {
   const old = k => k.replace(/^(sol|prac):/, 'fb:');
   if (UI.active) UI.active = old(UI.active);
   if (UI.preview) UI.preview = old(UI.preview);
-  UI.tabs = UI.tabs.map(old).filter((k, i, a) => a.indexOf(k) === i && /^(code|fb|att):\d+(:\d+)?$|^(set|overall|skill|fx)$/.test(k));
+  UI.tabs = UI.tabs.map(old).filter((k, i, a) => a.indexOf(k) === i && /^(code|fb|att):\d+(:\d+)?$|^(set|start|overall|skill|fx)$/.test(k));
   if (UI.active && !UI.tabs.includes(UI.active)) UI.active = UI.tabs[0] || null;
   if (!UI.tabs.includes(UI.preview)) UI.preview = null;
   render();

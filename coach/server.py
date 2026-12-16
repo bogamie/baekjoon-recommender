@@ -9,6 +9,7 @@ import sys
 import tempfile
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -23,10 +24,10 @@ LOCK = threading.RLock()
 WIN = os.name == "nt"
 
 LANGS = {
-    "cpp": {"ext": "cpp", "label": "C++17"},
-    "c": {"ext": "c", "label": "C11"},
-    "py": {"ext": "py", "label": "Python 3"},
-    "java": {"ext": "java", "label": "Java"},
+    "cpp": {"ext": "cpp", "label": "C++17", "tool": "g++"},   # tool: the compiler run_code needs (none for Python)
+    "c": {"ext": "c", "label": "C11", "tool": "gcc"},
+    "py": {"ext": "py", "label": "Python 3", "tool": None},
+    "java": {"ext": "java", "label": "Java", "tool": "javac"},
 }
 RESULTS = ["AC", "WA", "TLE", "MLE", "RE", "CE", "GIVEUP"]
 FINAL_RESULTS = {"AC", "GIVEUP"}
@@ -63,10 +64,13 @@ def now_iso():
 
 def settings():
     s = read_json(DATA / "settings.json", {})
+    s.setdefault("setup_done", bool(s))   # first: a settings file older than 시작하기 means an existing user
     s.setdefault("handle", "")
     s.setdefault("language", "cpp")
     s.setdefault("exam_date", "")
     s.setdefault("exam_name", "")
+    s.setdefault("targets", [])        # companies the student aims at (free text, from the 시작하기 tab)
+    s.setdefault("setup_seen", [])     # 시작하기 steps already passed
     if s.get("ai") not in AI_CLIS:
         s["ai"] = "claude"
     return s
@@ -283,10 +287,10 @@ def run_code(lang, code, stdin, timeout=5, expected=None):
         c, limit = None, 0
         try:
             if lang in ("cpp", "c"):
-                tool = shutil.which("g++" if lang == "cpp" else "gcc")
+                tool = shutil.which(LANGS[lang]["tool"])
                 if not tool:
                     return {"ok": False, "stage": "setup",
-                            "stderr": f"{'g++' if lang == 'cpp' else 'gcc'}를 찾을 수 없어요. 설치하고 PATH에 넣어 주세요."}
+                            "stderr": f"{LANGS[lang]['tool']}를 찾을 수 없어요. 설치하고 PATH에 넣어 주세요."}
                 src = tmp / f"main.{lang}"
                 src.write_text(code, encoding="utf-8", newline="\n")
                 std = ["-std=c++17"] if lang == "cpp" else ["-std=c11"]
@@ -326,7 +330,7 @@ def run_code(lang, code, stdin, timeout=5, expected=None):
 
 # ---------------------------------------------------------------- AI coach (claude -p, gemini, codex)
 COACH_RULES = """너는 백준으로 기업 코딩테스트를 준비하는 학생의 1:1 코치다. 한국어로, 짧고 구체적으로 말한다.
-목표는 특정 회사 하나가 아니라 기업 코딩테스트 전반이고, 두 갈래를 함께 본다.
+학생 정보에 목표 기업이 있으면 그 기업 시험의 형식과 출제 경향을 우선한다. 확실히 모르는 기업별 사실은 지어내지 않는다. 목표 기업이 없으면 기업 코딩테스트 전반을 본다. 크게 두 갈래가 있다.
 - 일반 기업(카카오, 네이버 등): 주로 프로그래머스처럼 solution 함수를 완성하는 방식. 여러 문제를 몇 시간 안에 풀고, 유형이 골고루 나오며 효율성(시간복잡도)도 본다.
 - 삼성 SW 역량테스트: 3시간에 2문제, 표준 입출력. 격자 시뮬레이션/구현, BFS, 백트래킹 완전탐색이 중심이고 테스트케이스를 전부 맞혀야 인정된다. 긴 지문의 조건 누락과 처리 순서 실수가 주된 실패 원인이다.
 연습과 추천은 백준 문제로만 한다. 문제 성격에 맞는 쪽 기준으로 평가하고, 두 쪽에 다 쓸모 있는 습관을 우선한다.
@@ -338,7 +342,7 @@ COACH_RULES = """너는 백준으로 기업 코딩테스트를 준비하는 학�
 - 문제 번호와 제목은 확실히 아는 것만 추천한다. 모르면 추천하지 않는다.
 학생의 이름 습관 (고칠 점으로 삼지 마라):
 - 변수 이름은 학생이 문제에 맞게 고른다. 코드 안에서 일관되게 쓰였다면 어떤 이름이든 괜찮다. 이름이나 '정해 둔 규칙'을 지켰는지를 고칠 점으로 평가하지 마라.
-- 참고: 가로·세로 크기가 다른 격자에서 학생은 행 좌표를 행 크기 N과 짝인 ny로, 열 좌표를 열 크기 M과 짝인 mx로 쓰기를 좋아한다 (`ny >= N || mx >= M`, `grid[ny][mx]`). 비교 상대를 글자로 맞추려는 의도이니 ny/nx로 바꾸라고 하지 마라. 정사각형처럼 크기가 하나뿐이면 이 이름을 쓸 이유가 없으니 `[x][y]` 같은 다른 이름도 정상이다.
+- 참고: 가로·세로 크기가 다른 격자에서 행 좌표를 행 크기 N과 짝인 ny로, 열 좌표를 열 크기 M과 짝인 mx로 쓰는 학생이 있다 (`ny >= N || mx >= M`, `grid[ny][mx]`). 비교 상대를 글자로 맞추려는 의도이니 ny/nx로 바꾸라고 하지 마라. 정사각형처럼 크기가 하나뿐이면 이 이름을 쓸 이유가 없으니 `[x][y]` 같은 다른 이름도 정상이다.
 - 이름 때문에 실제로 행과 열이 뒤바뀐 경우(배열 인덱스 순서와 경계 비교 상대가 어긋나서 틀리거나 틀릴 수 있는 경우)만 버그로 지적한다."""
 
 
@@ -349,7 +353,7 @@ AI_CLIS = {
     "gemini": {"label": "Gemini CLI", "bin": "gemini"},
     "codex": {"label": "Codex CLI", "bin": "codex"},
 }
-_cli_cache = {"at": 0, "found": {}}
+_tool_cache = {"at": 0, "ai": {}, "lang": {}}
 
 
 def find_cli(key):
@@ -363,12 +367,21 @@ def find_cli(key):
     return None
 
 
+def tools_found():
+    """Which AI CLIs and compilers are installed (cached 30 s, since /api/state is polled)."""
+    if time.time() - _tool_cache["at"] > 30:
+        _tool_cache.update(ai={k: bool(find_cli(k)) for k in AI_CLIS},
+                           lang={k: not v["tool"] or bool(shutil.which(v["tool"])) for k, v in LANGS.items()},
+                           at=time.time())
+    return _tool_cache
+
+
 def ai_view():
-    """The CLIs and whether each is installed (cached 30 s, since /api/state is polled)."""
-    if time.time() - _cli_cache["at"] > 30:
-        _cli_cache["found"] = {k: bool(find_cli(k)) for k in AI_CLIS}
-        _cli_cache["at"] = time.time()
-    return {k: {"label": v["label"], "found": _cli_cache["found"].get(k, False)} for k, v in AI_CLIS.items()}
+    return {k: {"label": v["label"], "found": tools_found()["ai"][k]} for k, v in AI_CLIS.items()}
+
+
+def lang_view():
+    return {k: {**v, "found": tools_found()["lang"][k]} for k, v in LANGS.items()}
 
 
 STREAMS = {}  # job key -> {text, at, cut}: answers being written right now, read by /api/stream (memory only)
@@ -512,10 +525,12 @@ REC_TAGS = ("impl sim bfs dfs backtrack brute dp greedy binary_search parametric
 TIER_RE = re.compile(r"^[bsgpdr][1-5]$")
 # plan groups the server creates on demand; SPARE_GROUP is an older name that still counts as optional
 REC_GROUP, RETRY_GROUP, WEAK_GROUP, SPARE_GROUP = "맞춤 추천", "다시 풀기", "약점 보완", "예비 문제"
+FIRST_GROUP = "첫 계획"
 GROUP_NOTES = {
     REC_GROUP: "푼 결과에 따라 고른 문제예요. 같은 유형이 연달아 나오지 않게 몇 문제 뒤에 올라와요.",
     RETRY_GROUP: "막혔던 문제의 복습이에요. 먼저 비슷한 문제를, 그다음 원래 문제를 며칠 간격으로 풀어요. 날짜가 되면 올라와요.",
     WEAK_GROUP: "코치 총평에서 약점을 메우려고 고른 문제예요.",
+    FIRST_GROUP: "유형마다 한 문제씩, 시작 난이도에 맞춰 골랐어요. 풀기 전에 어떤 방법으로 풀지 스스로 알아보는 연습이에요.",
 }
 
 
@@ -706,8 +721,9 @@ TRACKS = [  # key, name, solved.ac tag keys (list order = classification priorit
     ("ds", "정렬·해시·자료구조", ("sort", "hashset", "set", "stack", "queue", "deque", "pq"), -2, 0.6),
 ]
 TRACK = {k: {"key": k, "name": n, "tags": t, "offset": o, "freq": f} for k, n, t, o, f in TRACKS}
-GLOBAL_START = 9                       # S2: where an untouched track starts (plus its offset)
+GLOBAL_START = 9                       # S2: where an untouched track starts (plus its offset) unless settings say otherwise
 LEVEL_MIN, LEVEL_MAX = 5, 18           # B1 .. P3
+START_MAX, START_DEFAULT = 13, 6       # 시작하기 offers B1 .. G3 and suggests S5 without a solved.ac tier
 UP_STREAK = 2                          # easy solves in a row needed to move up, once a track has settled
 PENDING_REC_CAP = 2                    # no new recommendation while this many are still unsolved
 REC_WAIT = {"up": 2, "same": 2, "down": 0}   # other problems to finish before a recommendation comes up
@@ -723,6 +739,7 @@ SHOWN_REASON = {  # shown before solving, so they must not give the technique aw
     "down": "조금 쉬운 문제로 다시 다져요.",
     "rotation": "한동안 안 푼 유형의 문제예요.",
     "weak": "전체 리뷰에서 보완하기로 한 부분을 연습하는 문제예요.",
+    "first": "처음 실력을 보는 문제예요. 어떤 방법으로 풀지부터 스스로 정해 보세요.",
 }
 
 
@@ -730,6 +747,19 @@ def obj(word):
     """word + 을/를 (Latin endings like DP, BFS·DFS read without a final consonant)."""
     c = word[-1]
     return word + ("을" if "가" <= c <= "힣" and (ord(c) - 0xAC00) % 28 else "를")
+
+
+def start_level():
+    """The global level before any round: settings "start_level" (chosen in 시작하기), else GLOBAL_START."""
+    try:
+        return clamp_level(float(settings().get("start_level", GLOBAL_START)))
+    except (TypeError, ValueError):
+        return GLOBAL_START
+
+
+def shown_tier(g, evs):
+    """The global tier, or "" while it is only a default: no round finished and no start level chosen (시작하기)."""
+    return level_tier(g) if evs or settings().get("start_level") is not None else ""
 
 
 def clamp_level(lv):
@@ -816,7 +846,7 @@ def compute_ladder(events):
     (one easy solve: +1, a give-up: -2); after that two easy solves in a row: +1, a give-up: -1.
     Only easy solves on problems at or above the level count; ok/struggle break the streak.
     Every move of a track also moves the global level by half a step."""
-    g = float(GLOBAL_START)
+    g = float(start_level())
     st = {k: {"level": None, "streak": 0, "rounds": 0, "last_at": "", "dir": 0, "settled": False, "last": None}
           for k in TRACK}
     for e in events:
@@ -925,7 +955,7 @@ def pending_items(pl, groups=None):
             and q["group"] not in opt and not waiting(q) and (groups is None or q["group"] in groups)]
 
 
-def find_problem(track, level, like=None):
+def find_problem(track, level, like=None, exclude=None):
     """Most-solved unsolved Korean problem in the track at this level (then ±1), preferring the tags of `like`."""
     names = solvedac.tag_names(DATA)
     tags = TRACK[track]["tags"]
@@ -947,7 +977,7 @@ def find_problem(track, level, like=None):
     if [tags[0]] not in sets:
         sets.append([tags[0]])
     sets = [x for i, x in enumerate(sets) if x not in sets[:i]]
-    exclude, handle = taken_ids(), settings()["handle"]
+    exclude, handle = taken_ids() if exclude is None else exclude, settings()["handle"]
     for lo, hi in ((level, level), (level - 1, level + 1)):
         for ts in sets:
             it = {"tags": ts, "tier_min": level_tier(lo).lower(), "tier_max": level_tier(hi).lower(),
@@ -1290,7 +1320,7 @@ def pick_next(pid, items):
 def refill_plan():
     """POST /api/plan/refill: when nothing is left to solve, queue one problem by rotation."""
     if solvedac.load_creds(DATA) is None:
-        raise ValueError("data/solvedac.json에 키를 먼저 넣어주세요")
+        raise ValueError("설정에서 solved.ac 앱 키를 먼저 넣어 주세요")
     apply_due_retries()
     if pending_items(plan()):
         return {"ok": True, "added": []}
@@ -1524,8 +1554,13 @@ def solved_ac_lines():
             f"- 백준에서 이미 맞힌 문제 (추천 금지): {shown or '(없음)'}")
 
 
+def target_line(s):
+    t = [x for x in s.get("targets") or [] if x]
+    return f"- 목표 기업: {', '.join(t)}" if t else "- 목표 기업: 정하지 않음 (기업 코딩테스트 전반)"
+
+
 def student_lines(s):
-    return (f"[학생 정보]\n{exam_line(s)}\n"
+    return (f"[학생 정보]\n{exam_line(s)}\n{target_line(s)}\n"
             f"- 주 언어: {LANGS.get(s['language'], {}).get('label', s['language'])}  백준 핸들: {s['handle'] or '(미입력)'}\n"
             f"{solved_ac_lines()}")
 
@@ -2206,6 +2241,98 @@ def start_sync(**kw):
     return True
 
 
+# ---------------------------------------------------------------- 시작하기 (first run)
+SAMSUNG = "삼성"   # any target naming it (삼성, 삼성전자, 삼성 SW 역량테스트 …): the coach rules already describe that exam
+FIRST_ORDER = ("ds", "bfs_dfs", "greedy", "sim", "dp", "backtrack", "twoptr", "string", "bsearch", "graph")
+SAMSUNG_FIRST = ("sim", "bfs_dfs", "backtrack")   # the core of that exam goes first when it is a target
+
+
+def suggest_level(user):
+    """A start level from the solved.ac user's tier: the tier itself, kept within the offered range."""
+    lv = tier_to_level((user or {}).get("tier"))
+    return max(LEVEL_MIN, min(START_MAX, lv)) if lv else START_DEFAULT
+
+
+def save_settings(b):
+    """POST /api/settings: change the fields given; a new handle starts a sync."""
+    s = settings()
+    old_handle = s["handle"]
+    for k in ("handle", "language", "exam_date", "exam_name", "ai"):
+        if k in b:
+            s[k] = str(b[k]).strip()
+    if isinstance(b.get("targets"), list):
+        s["targets"] = list(dict.fromkeys(str(t).strip()[:30] for t in b["targets"] if str(t).strip()))[:12]
+    if isinstance(b.get("setup_seen"), list):
+        s["setup_seen"] = [str(x) for x in b["setup_seen"]][:10]
+    if "setup_done" in b:
+        s["setup_done"] = bool(b["setup_done"])
+    if s["ai"] not in AI_CLIS:
+        raise ValueError("지원하지 않는 AI예요")
+    write_json(DATA / "settings.json", s)
+    if s["handle"] and s["handle"] != old_handle:
+        start_sync()
+    return s
+
+
+def save_keys(b):
+    """POST /api/keys: store the solved.ac app keys only if solved.ac accepts them (one 1-unit call)."""
+    cid, sec = str(b.get("client_id", "")).strip(), str(b.get("client_secret", "")).strip()
+    if not cid or not sec:
+        raise ValueError("두 칸을 모두 채워 주세요")
+    try:
+        solvedac.get(DATA, "/api/v4/problems/1000", retries=0, creds=(cid, sec))
+    except solvedac.SolvedAcError as e:
+        raise ValueError(f"solved.ac가 이 키를 받지 않았어요 ({str(e).removeprefix('solved.ac ')})") from None
+    f = DATA / "solvedac.json"
+    write_json(f, {"client_id": cid, "client_secret": sec})
+    try:
+        os.chmod(f, 0o600)
+    except OSError:
+        pass
+    start_sync()
+    return {"ok": True, "sync": sync_view()}
+
+
+def first_plan(b):
+    """POST /api/setup/plan: one problem per track at the start level, in an order that suits the targets.
+    The start level is only saved while no round has been finished, since every level is replayed from it."""
+    if solvedac.load_creds(DATA) is None:
+        raise ValueError("solved.ac 키를 먼저 넣어 주세요")
+    with LOCK:
+        s, evs = settings(), ladder_events()
+        if not evs:
+            try:
+                s["start_level"] = max(LEVEL_MIN, min(START_MAX, int(b["start_level"])))
+            except (KeyError, TypeError, ValueError):
+                raise ValueError("시작 난이도가 올바르지 않아요") from None
+            write_json(DATA / "settings.json", s)
+        have = [q["id"] for q in plan()["queue"] if q.get("group") == FIRST_GROUP]
+    if have:
+        return {"ok": True, "added": have}
+    order = list(FIRST_ORDER)
+    if any(SAMSUNG in t for t in s.get("targets", [])):
+        order = list(SAMSUNG_FIRST) + [k for k in order if k not in SAMSUNG_FIRST]
+    st, _ = compute_ladder(evs)
+    exclude = taken_ids()
+    with ThreadPoolExecutor(4) as ex:   # 3 units a search, well inside the rate limit
+        found = list(ex.map(lambda k: find_problem(k, st[k]["level"], exclude=exclude), order))
+    items = []
+    for k, it in zip(order, found):
+        if it and it["id"] in {i["id"] for i in items}:   # two tracks found the same problem: the later one looks again
+            it = find_problem(k, st[k]["level"], exclude=exclude | {i["id"] for i in items})
+        if it:
+            it["reason"] = SHOWN_REASON["first"]
+            it["why"] = f"{TRACK[k]['name']}의 첫 문제로, 시작 단계({level_tier(st[k]['level'])})에서 많이 풀린 문제예요."
+            items.append(it)
+    if not items:
+        raise ValueError("solved.ac에서 문제를 찾지 못했어요. 잠시 뒤 다시 해 보세요")
+    return {"ok": True, "added": add_to_plan(items, group=FIRST_GROUP, by="setup")}
+
+
+def host_os():
+    return "win" if WIN else "mac" if sys.platform == "darwin" else "linux"
+
+
 # ---------------------------------------------------------------- views
 def all_records():
     out = []
@@ -2280,7 +2407,7 @@ def skill_view():
             d = (rd["at"] or "")[:10]
             if d:
                 days[d] = days.get(d, 0) + 1
-    return {"global_tier": level_tier(g), "tracks": tracks, "days": days, "today": datetime.now().strftime("%Y-%m-%d")}
+    return {"global_tier": shown_tier(g, evs), "tracks": tracks, "days": days, "today": datetime.now().strftime("%Y-%m-%d")}
 
 
 def state_view():
@@ -2313,12 +2440,14 @@ def state_view():
     ov_md = DATA / "coach" / "overall.md"
     evs = ladder_events(rec_list, cat)
     st, g = compute_ladder(evs)
+    sync = sync_view()
     return {"settings": settings(), "groups": pl["groups"], "queue": queue, "active": active,
             "running": [int(k) for k, v in sessions.items() if v.get("running")],
             "next": next_pick(queue, pl["groups"], active, evs, cat), "ladder": ladder_view(st, g),
             "upcoming": upcoming(queue, pl["groups"], active, evs, cat),
-            "global_tier": level_tier(g),
-            "stats": compute_stats(rec_list), "langs": LANGS, "ais": ai_view(), "results": RESULTS, "sync": sync_view(),
+            "global_tier": shown_tier(g, evs),
+            "stats": compute_stats(rec_list), "langs": lang_view(), "ais": ai_view(), "results": RESULTS, "sync": sync,
+            "os": host_os(), "start": {"suggest": suggest_level(sync["user"]), "min": LEVEL_MIN, "max": START_MAX},
             "overall": {**ov, "md": ov_md.read_text(encoding="utf-8") if ov_md.exists() else ""}}
 
 
@@ -2524,20 +2653,14 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/plan/refill":
                 return self.send(200, refill_plan())
             if path == "/api/settings":
-                s = settings()
-                old_handle = s["handle"]
-                for k in ("handle", "language", "exam_date", "exam_name", "ai"):
-                    if k in b:
-                        s[k] = str(b[k]).strip()
-                if s["ai"] not in AI_CLIS:
-                    return self.send(400, {"error": "지원하지 않는 AI예요"})
-                write_json(DATA / "settings.json", s)
-                if s["handle"] and s["handle"] != old_handle:
-                    start_sync()
-                return self.send(200, s)
+                return self.send(200, save_settings(b))
+            if path == "/api/keys":
+                return self.send(200, save_keys(b))
+            if path == "/api/setup/plan":
+                return self.send(200, first_plan(b))
             if path == "/api/sync":
                 if solvedac.load_creds(DATA) is None:
-                    return self.send(400, {"error": "data/solvedac.json에 키를 먼저 넣어주세요"})
+                    return self.send(400, {"error": "설정에서 solved.ac 앱 키를 먼저 넣어 주세요"})
                 start_sync(refresh_all=bool(b.get("refresh_all")))
                 return self.send(200, {"ok": True})
             m = re.fullmatch(r"/api/feedback/(\d+)", path)
@@ -2556,6 +2679,8 @@ class Handler(BaseHTTPRequestHandler):
                     threading.Thread(target=overall_job, daemon=True).start()
                 return self.send(200, {"ok": True, "status": "running"})
             self.send(404, {"error": "not found"})
+        except ValueError as e:   # a request the server refuses, with the reason for the student
+            self.send(400, {"error": str(e)})
         except Exception as e:  # noqa: BLE001
             self.send(500, {"error": str(e)})
 
