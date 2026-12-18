@@ -1841,7 +1841,7 @@ async function startOverall() {
 /* ================= 실력 tab ================= */
 const OUTS = ['easy', 'ok', 'struggle', 'fail'];
 const OUT = {easy: ['쉬움', '힌트 없이 목표 시간 안에 맞힘'], ok: ['보통', '1단계 힌트까지 보고 목표 시간 안에 맞힘'],
-  struggle: ['고전', '2단계 이상 힌트, 다른 풀이 참고, 또는 목표 시간 초과'], fail: ['실패', '포기']};
+  struggle: ['어려움', '2단계 이상 힌트, 다른 풀이 참고, 또는 목표 시간 초과'], fail: ['실패', '포기']};
 const OC = {easy: 'var(--o-easy)', ok: 'var(--o-ok)', struggle: 'var(--o-str)', fail: 'var(--o-fail)'};
 const mark = o => `<span class="om ${o}" style="--o:${OC[o]}"><i></i></span>`;
 BUILD.skill = async T => {

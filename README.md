@@ -4,6 +4,10 @@
 <sub>The interface is in Korean.</sub></p>
 
 <p align="center">
+  <strong>English</strong> · <a href="README.ko.md">한국어</a>
+</p>
+
+<p align="center">
   <a href="#install">Install</a> •
   <a href="#how-the-next-problem-is-picked">How it works</a> •
   <a href="#faq">FAQ</a>
@@ -75,8 +79,8 @@ Then follow the steps for your system.
 
 ```sh
 sudo apt install python3 g++ make git
-git clone https://github.com/bogamie/baekjoon-recommender.git
-cd baekjoon-recommender
+git clone https://github.com/bogamie/kote-coach.git
+cd kote-coach
 make
 ```
 
@@ -90,8 +94,8 @@ For Java, also run `sudo apt install openjdk-17-jdk`. Your browser opens at http
 
 ```sh
 xcode-select --install
-git clone https://github.com/bogamie/baekjoon-recommender.git
-cd baekjoon-recommender
+git clone https://github.com/bogamie/kote-coach.git
+cd kote-coach
 make
 ```
 
@@ -110,12 +114,12 @@ Apple's compiler has no `<bits/stdc++.h>`, so include the standard headers you n
 3. Install [Git for Windows](https://git-scm.com/download/win).
 4. In PowerShell:
    ```powershell
-   git clone https://github.com/bogamie/baekjoon-recommender.git
-   cd baekjoon-recommender
+   git clone https://github.com/bogamie/kote-coach.git
+   cd kote-coach
    .\kote
    ```
 
-Your browser opens at http://127.0.0.1:8765. Windows has no `make`, so use `.\kote` wherever this guide says `make` (see [Commands](#commands)). Windows support is less tested than Linux; please [open an issue](https://github.com/bogamie/baekjoon-recommender/issues) if something doesn't work. With WSL, follow the Linux steps instead.
+Your browser opens at http://127.0.0.1:8765. Windows has no `make`, so use `.\kote` wherever this guide says `make` (see [Commands](#commands)). Windows support is less tested than Linux; please [open an issue](https://github.com/bogamie/kote-coach/issues) if something doesn't work. With WSL, follow the Linux steps instead.
 
 </details>
 

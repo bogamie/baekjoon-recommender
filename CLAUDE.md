@@ -29,7 +29,7 @@ make PORT=9000  # other port
 - Every target is `coach/run.py <command> [port]`. `kote.cmd` runs the same on Windows without WSL, which has not been tested on a real Windows machine yet (see docs/server.md).
 
 ## Git and sync (user decisions 2026-12-07)
-- Remote: `origin` = github.com/bogamie/baekjoon-recommender, **public** since 2026-12-16 (user decision: let others use the app). Never commit personal data or secrets to `main`.
+- Remote: `origin` = github.com/bogamie/kote-coach (renamed from `baekjoon-recommender` on 2026-12-18), **public** since 2026-12-16 (user decision: let others use the app). Never commit personal data or secrets to `main`.
   - Its first 21 commits are an older Spring Boot recommender by the user; keep them.
   - The local history was rewritten on 2026-12-07. The pre-rewrite history is kept locally as `backup/pre-rewrite`; never push it.
 - **Commit count and authorship matter to the user.**
