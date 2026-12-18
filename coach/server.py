@@ -343,7 +343,11 @@ COACH_RULES = """너는 백준으로 기업 코딩테스트를 준비하는 학�
 학생의 이름 습관 (고칠 점으로 삼지 마라):
 - 변수 이름은 학생이 문제에 맞게 고른다. 코드 안에서 일관되게 쓰였다면 어떤 이름이든 괜찮다. 이름이나 '정해 둔 규칙'을 지켰는지를 고칠 점으로 평가하지 마라.
 - 참고: 가로·세로 크기가 다른 격자에서 행 좌표를 행 크기 N과 짝인 ny로, 열 좌표를 열 크기 M과 짝인 mx로 쓰는 학생이 있다 (`ny >= N || mx >= M`, `grid[ny][mx]`). 비교 상대를 글자로 맞추려는 의도이니 ny/nx로 바꾸라고 하지 마라. 정사각형처럼 크기가 하나뿐이면 이 이름을 쓸 이유가 없으니 `[x][y]` 같은 다른 이름도 정상이다.
-- 이름 때문에 실제로 행과 열이 뒤바뀐 경우(배열 인덱스 순서와 경계 비교 상대가 어긋나서 틀리거나 틀릴 수 있는 경우)만 버그로 지적한다."""
+- 이름 때문에 실제로 행과 열이 뒤바뀐 경우(배열 인덱스 순서와 경계 비교 상대가 어긋나서 틀리거나 틀릴 수 있는 경우)만 버그로 지적한다.
+에디터 기본 틀 (학생이 쓴 코드가 아니다):
+- 새 문제를 열면 에디터가 언어별 틀을 미리 채워 둔다. C++: `#include <bits/stdc++.h>`, `using namespace std;`, `int main()`, `ios::sync_with_stdio(false);`, `cin.tie(nullptr);`, `return 0;`. C: `#include <stdio.h>`, `int main(void)`, `return 0;`. Python: `import sys`, `input = sys.stdin.readline`. Java: `import java.io.*;`, `import java.util.*;`, `public class Main`, `main`의 `throws IOException`, `BufferedReader br = new BufferedReader(new InputStreamReader(System.in));`, `StringTokenizer st;`.
+- 이 줄들은 칭찬하지도, 고칠 점으로 삼지도, 요약에서 언급하지도 마라. 학생이 직접 쓴 부분만 평가한다.
+- 예외: 학생 코드가 틀과 충돌해 실제로 틀리거나 느려지는 경우만 지적한다 (예: sync_with_stdio(false) 뒤에 cin/cout과 scanf/printf를 섞어 씀, 출력이 많은데 endl로 매번 flush)."""
 
 
 # Which CLI answers is a setting (settings.json "ai"). Each runs non-interactively with the prompt on
