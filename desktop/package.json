@@ -1,0 +1,62 @@
+{
+  "name": "kote-coach",
+  "productName": "Kote Coach",
+  "version": "0.1.0",
+  "description": "Local Baekjoon practice tracker with AI coaching",
+  "author": "bogamie",
+  "license": "MIT",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "node write-root.js && electron-builder --linux deb"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "homepage": "https://github.com/bogamie/kote-coach",
+  "desktopName": "kote-coach.desktop",
+  "build": {
+    "appId": "io.github.bogamie.kote-coach",
+    "productName": "Kote Coach",
+    "files": [
+      "main.js",
+      "preload.js",
+      "icon.png"
+    ],
+    "extraResources": [
+      {
+        "from": "build/root.json",
+        "to": "root.json"
+      }
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "linux": {
+      "target": [
+        "deb"
+      ],
+      "executableName": "kote-coach",
+      "icon": "icon.png",
+      "category": "Development",
+      "synopsis": "코테 코치",
+      "desktop": {
+        "entry": {
+          "Name": "Kote Coach",
+          "Name[ko]": "코테 코치",
+          "StartupWMClass": "kote-coach"
+        }
+      },
+      "maintainer": "bogamie <bogamie@users.noreply.github.com>"
+    },
+    "deb": {
+      "depends": [
+        "python3",
+        "git"
+      ]
+    }
+  }
+}

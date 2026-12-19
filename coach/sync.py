@@ -92,14 +92,13 @@ def commit_local():
 
 def fetch(br):
     """'ok' after fetching, '' if the remote has no such branch yet, None if unreachable."""
+    # one round trip: fetch every branch, then look for ours locally (ls-remote first cost a second one, ~0.7 s)
     try:
-        if not git("ls-remote", "--heads", REMOTE, br, timeout=30):
-            return ""
-        git("fetch", "-q", REMOTE, br, timeout=30)
-        return "ok"
+        git("fetch", "-q", "--prune", REMOTE, timeout=30)
     except (RuntimeError, subprocess.TimeoutExpired) as e:
         say(f"Could not reach the remote; continuing with local data ({e})")
         return None
+    return "ok" if ok("rev-parse", "-q", "--verify", f"refs/remotes/{REMOTE}/{br}") else ""
 
 
 def sync():

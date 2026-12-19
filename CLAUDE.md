@@ -1,7 +1,7 @@
 # Kote Coach — local Baekjoon practice tracker with AI coaching
 
 Details live in two docs. Read the matching section before changing an area, and update it in the same change:
-- `docs/server.md`: the data model with full schemas, every flow (timer, finish, run, AI coach, hints, model answer, Q&A, difficulty ladder, reviews, recommendations, sync), the solved.ac API, the HTTP API, and Windows support.
+- `docs/server.md`: the data model with full schemas, every flow (timer, finish, run, AI coach, hints, model answer, Q&A, difficulty ladder, reviews, recommendations, sync), the solved.ac API, the HTTP API, Windows support, and the desktop app.
 - `docs/ui.md`: the UI concept and every screen, plus palette, type, corners, motion, Monaco and tooltips.
 
 ## Context
@@ -22,6 +22,7 @@ make sync       # sync data only · make setup REPO=<url>: connect data/ to a pr
 make status | make log
 make dev        # foreground (Ctrl+C to stop)
 make PORT=9000  # other port
+make app        # Ubuntu desktop app (.deb, Electron in desktop/; branch desktop-app)
 ```
 - Python standard library only (no pip installs; 3.10+).
 - The server binds to 127.0.0.1 and checks `Host`/`Origin` (CSRF, DNS rebinding).
@@ -49,6 +50,7 @@ make PORT=9000  # other port
 | `coach/sync.py` | data sync with the `data/` repo (setup, pull, push, wait for AI jobs) |
 | `coach/solvedac.py` | solved.ac API v4 client |
 | `coach/static/index.html` | **Single-file UI** (HTML+CSS+JS; Monaco, Codicons and fonts from CDNs). Keep it a single file. |
+| `desktop/` | Electron window for Ubuntu (`make app` → .deb); Node is needed only here, the server stays stdlib Python |
 | `docs/` | `server.md`, `ui.md` (see top) |
 | `data/` | all user state (JSON + code files), its own git repo when connected; `cache/` and `solvedac.json` are git-ignored there |
 

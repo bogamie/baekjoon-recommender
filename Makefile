@@ -8,15 +8,20 @@
 #   make log      서버 로그 보기
 #   make dev      터미널에 붙여서 실행 (Ctrl+C로 종료)
 #   make PORT=9000  다른 포트로 실행
+#   make app      Ubuntu용 데스크톱 앱(.deb) 빌드 (Node.js 필요, desktop/)
 # 실제 동작은 coach/run.py에 있다 (Linux, macOS, Windows 공통).
 
 PORT ?= 8765
 
 .DEFAULT_GOAL := up
-.PHONY: up start stop halt restart status log open dev sync setup
+.PHONY: up start stop halt restart status log open dev sync setup app
 
 up start stop halt restart status log open dev sync:
 	@python3 coach/run.py $@ $(PORT)
 
 setup:
 	@python3 coach/run.py setup $(REPO)
+
+app:
+	@cd desktop && npm ci && npm run dist
+	@echo "설치: sudo apt install $(CURDIR)/desktop/dist/kote-coach_$$(node -p "require('./desktop/package.json').version")_amd64.deb"

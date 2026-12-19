@@ -18,6 +18,7 @@
   setup URL connect data/ to your own private repository (records stay local until then)
 """
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -64,6 +65,14 @@ def running():
     return pid if alive(pid) else None
 
 
+def listening(port):
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=0.2):
+            return True
+    except OSError:
+        return False
+
+
 def sync(cmd, *args):
     return subprocess.run([sys.executable, str(SYNC), cmd, *args], cwd=ROOT, env=ENV).returncode
 
@@ -73,6 +82,9 @@ def start(port):
     if running():
         print(f"Already running → {url}")
         return 0
+    if listening(port):
+        print(f"Port {port} is used by another program (make PORT=9000 picks another)")
+        return 1
     kw = {"cwd": ROOT, "env": ENV, "stdin": subprocess.DEVNULL, "stderr": subprocess.STDOUT}
     if WIN:
         # its own hidden console: survives closing the terminal, and g++ or the AI CLI open no windows
@@ -82,7 +94,10 @@ def start(port):
     with open(LOG, "wb") as log:
         p = subprocess.Popen([sys.executable, str(SERVER), str(port)], stdout=log, **kw)
     PID.write_text(str(p.pid))
-    time.sleep(0.7)
+    # done as soon as it accepts connections (about 0.1 s; this used to be a fixed 0.7 s wait)
+    end = time.monotonic() + 5
+    while p.poll() is None and not listening(port) and time.monotonic() < end:
+        time.sleep(0.03)
     if p.poll() is None:
         print(f"Server started → {url}")
         return 0

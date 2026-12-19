@@ -497,14 +497,29 @@ select.in,.in.sm{width:170px}
 .status .on{color:var(--ink)}
 .status .over{color:var(--wa)}
 .status .ok{color:var(--ac)} .status .bad{color:var(--wa)}
+/* desktop app (desktop/, Electron's window controls overlay): the status bar becomes the title bar, timer in the middle */
+.wco .app{grid-template-rows:32px minmax(0,1fr);padding-top:0;padding-bottom:6px}
+.wco .status{order:-1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);-webkit-app-region:drag}
+.wco .status button,.wco .status [data-tip]{-webkit-app-region:no-drag}
+/* three columns centre the timer in the window. It stays in flow: Electron leaves an absolute, fixed or transformed
+   element inside a drag region unclickable. The right group keeps clear of the window buttons. */
+.wco .stm{grid-area:1/1}
+.wco .stc{grid-area:1/2}
+.wco .sr{grid-area:1/3;justify-content:flex-end;margin-right:calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw))}
+.wco .stc>.tmr{height:24px;padding:0 12px;background:var(--card);border:1px solid var(--line)}
+.wco .stc>.tmr:hover{background:var(--hover)}
+.wco .stc>.tmr{transition:background-color .3s,border-color .3s}
+/* focus mode: the pill goes with the frame, leaving the ring and the time on black; hovering still shows it's a button */
+.wco.focus .stc>.tmr:not(:hover){background:transparent;border-color:transparent}
 /* focus mode (user request 2026-12-19): while the open code tab's timer runs, everything but the editor with its tab
    strip, the bottom panel and the timer turns pure black, and the editor column slides left over the activity bar and
    sidebar (--lw, set by renderStatus) to 6px from the window's edge, as on the right (the empty black activity bar
    stood out). Nothing brings them back until the timer stops (user decision: floating them over the editor made the
    activity bar and sidebar behave unlike anywhere else). Hidden regions go to opacity 0 as a whole over the black
-   page, since fading backgrounds and contents separately repainted large areas every frame and lagged.
+   page, since fading backgrounds and contents separately repainted large areas every frame and lagged in the app.
    Hovering the status bar or an unlit coach panel brings it back after a short pause, so a mouse crossing doesn't
-   flash it. The coach panel stays lit once this round has a hint: that hint is what the student is working from. */
+   flash it. The coach panel stays lit once this round has a hint: that hint is what the student is working from.
+   The desktop app fades its window buttons along (kote.focus). */
 html,body{transition:background-color .3s}
 .center{transition:margin-left .3s}
 .act,.side,.side2,.stm,.sr{transition:opacity .3s}
@@ -520,8 +535,9 @@ html.focus,html.focus body{background:#000}
 @media (prefers-reduced-motion:reduce){html,body,.center,.act,.side,.side2,.stm,.sr{transition:none!important}}
 .ring{width:13px;height:13px;transform:rotate(-90deg)}
 /* Pretendard's digits sit above their line box's middle, so the ring rises half a pixel to meet them (measured on the
-   user's 2x screen: 1px overshot; user report 2026-12-19) */
+   user's 2x screen: 1px overshot) and, in the app's pill, both come down 1px to its middle (user reports 2026-12-19) */
 .tmr .ring{position:relative;top:-.5px}
+.wco .stc>.tmr{padding-top:2px}
 .ring circle{fill:none;stroke-width:2}
 
 /* menus, palette, toast, pick */
@@ -1102,6 +1118,10 @@ function reindentC(src) {
 const tidy = (src, lang) => lang === 'py' ? src.split('\n').map(l => l.replace(/^[ \t]+/, w => w.replace(/\t/g, IND)).trimEnd()).join('\n') : reindentC(src);
 
 /* ================= layout chrome ================= */
+// In the desktop app the window controls overlay is on; it hides in fullscreen, and the status bar goes back down.
+const WCO = navigator.windowControlsOverlay;
+const setWco = () => document.documentElement.classList.toggle('wco', !!WCO?.visible);
+setWco(); WCO?.addEventListener('geometrychange', setWco);
 function render() {
   renderSide(); renderLayout(); renderTabs(); renderPanel(); renderS2(); renderStatus(); saveUI();
 }
@@ -2266,7 +2286,7 @@ function renderStatus() {
   const days = examDays();
   if (days != null) right += `<span data-tip="${esc(ST.settings.exam_name || '시험')}">${ci('calendar')}${days ? 'D-' + days : 'D-DAY'}</span>`;
   right += `<span data-tip="지금 수준" style="color:${tc(ST.global_tier)};font-weight:600">${esc(ST.global_tier || '')}</span>`;
-  // three groups (timer, hint and jobs, right items): focus mode keeps only the timer lit
+  // three groups, so the desktop app can centre the timer (in a browser they read as before: timer, hint, jobs … right)
   patchKids($('#stc'), tmr); patchKids($('#status'), left); patchKids($('#str'), right);
   // focus mode (CSS above): set here because the status bar redraws whenever the timer or the active tab changes
   const focus = !!(kind === 'code' && L?.sess?.running);
@@ -2283,6 +2303,7 @@ function renderStatus() {
   $('#side2').classList.toggle('lit', !!P && (roundHints(P.record, round(P.record)).length > 0 || P.record.hint_status === 'running'));
   if (H.classList.contains('focus') !== focus) {
     H.classList.toggle('focus', focus);
+    window.kote?.focus(focus);
   }
 }
 // Replace children by html, keeping an element whose tag and data-act stay the same (its attributes and content
