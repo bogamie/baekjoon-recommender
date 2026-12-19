@@ -90,7 +90,8 @@ make PORT=9000  # other port
   - Little UI text: icons + tooltips.
   - `corner-shape: squircle` everywhere.
   - The editor area is empty with no tab open.
-  - Motion only for waiting states.
+  - Motion only for waiting states (exceptions the user asked for: a 실력 track opening, focus mode's fade).
+  - **Focus mode** (2026-12-19): while the open code tab's timer runs, everything but the editor with its tab strip, the bottom panel and the timer turns pure `#000` (hovering the status bar or an empty coach panel brings it back) and the editor slides over the activity bar and sidebar (nothing brings them back until the timer stops); the coach panel stays lit once the round has a hint.
   - Waiting: a spinning codicon in an icon slot; a `.think` line (`thinkLine`) for a waiting message in content, never a spinner beside text (2026-12-16).
 - Before changing the concept, confirm with ASCII previews and the frontend-design skill.
 - Tier, topic, tags and `why` stay **hidden while solving** and appear after the verdict, because showing the technique first cancels the interleaving benefit.

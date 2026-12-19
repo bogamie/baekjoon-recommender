@@ -483,14 +483,38 @@ select.in,.in.sm{width:170px}
 .stl{display:flex;align-items:center;gap:1px;margin-left:6px;padding-left:6px;border-left:1px solid var(--line)}
 .stl .ico{width:24px;height:22px}
 .stl .ico .codicon{font-size:15px}
-.stm>*{height:22px;display:flex;align-items:center;gap:5px;padding:0 7px;border-radius:var(--r-s);white-space:nowrap}
+.stc,.sr,.str{display:flex;align-items:center;min-width:0}
+.stm>*,.stc>*,.str>*{height:22px;display:flex;align-items:center;gap:5px;padding:0 7px;border-radius:var(--r-s);white-space:nowrap}
 .status button:hover{background:var(--hover);color:var(--ink)}
-.status .sp{flex:1;padding:0}
 .status .codicon{font-size:14px}
 .status .on{color:var(--ink)}
 .status .over{color:var(--wa)}
 .status .ok{color:var(--ac)} .status .bad{color:var(--wa)}
+/* focus mode (user request 2026-12-19): while the open code tab's timer runs, everything but the editor with its tab
+   strip, the bottom panel and the timer turns pure black, and the editor column slides left over the activity bar and
+   sidebar (--lw, set by renderStatus) to 6px from the window's edge, as on the right (the empty black activity bar
+   stood out). Nothing brings them back until the timer stops (user decision: floating them over the editor made the
+   activity bar and sidebar behave unlike anywhere else). Hidden regions go to opacity 0 as a whole over the black
+   page, since fading backgrounds and contents separately repainted large areas every frame and lagged.
+   Hovering the status bar or an unlit coach panel brings it back after a short pause, so a mouse crossing doesn't
+   flash it. The coach panel stays lit once this round has a hint: that hint is what the student is working from. */
+html,body{transition:background-color .3s}
+.center{transition:margin-left .3s}
+.act,.side,.side2,.stm,.sr{transition:opacity .3s}
+html.focus,html.focus body{background:#000}
+.focus .center{position:relative;z-index:1;margin-left:calc(-1 * var(--lw, 0px))}
+.focus .side2{will-change:opacity}
+.focus :is(.act,.side,.side2:not(.lit),.stm,.sr){opacity:0}
+.focus :is(.act,.side){pointer-events:none}
+.focus .side2:not(.lit):is(:hover,:focus-within),.focus .status:is(:hover,:focus-within) :is(.stm,.sr){opacity:1;transition-delay:.12s}
+.focus #sashL{visibility:hidden}
+/* the sidebar can't show in focus mode, so its toggle (and Ctrl+B) is off there rather than flipping it unseen */
+.focus #lay [data-v=side]{opacity:.45;pointer-events:none}
+@media (prefers-reduced-motion:reduce){html,body,.center,.act,.side,.side2,.stm,.sr{transition:none!important}}
 .ring{width:13px;height:13px;transform:rotate(-90deg)}
+/* Pretendard's digits sit above their line box's middle, so the ring rises half a pixel to meet them (measured on the
+   user's 2x screen: 1px overshot; user report 2026-12-19) */
+.tmr .ring{position:relative;top:-.5px}
 .ring circle{fill:none;stroke-width:2}
 
 /* menus, palette, toast, pick */
@@ -595,7 +619,7 @@ select.in,.in.sm{width:170px}
       <div class="ask" id="ask"></div>
     </aside>
   </div>
-  <footer class="status"><div class="stm" id="status"></div><div class="stl" id="lay"></div></footer>
+  <footer class="status"><div class="stc" id="stc"></div><div class="stm" id="status"></div><div class="sr"><div class="str" id="str"></div><div class="stl" id="lay"></div></div></footer>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
 <script>
@@ -2207,15 +2231,17 @@ function quoteInto(id, text) {
 }
 
 /* ================= status bar ================= */
+// focus mode is on (renderStatus sets it): the sidebar toggle is off then
+const focusOn = () => document.documentElement.classList.contains('focus');
 function renderStatus() {
   if (!ST) return;
   const id = ctxId(), P = id ? PR[id] : null, L = id ? lo(id) : null, kind = UI.active ? parseKey(UI.active).kind : null;
-  let left = '', right = '';
+  let tmr = '', left = '', right = '';
   if (P && (L.sess || kind === 'code')) {
     const el = live(id), tgt = (P.info.target_min || 30) * 60, p = Math.min(el / tgt, 1), C = 2 * Math.PI * 5, over = el > tgt, running = !!L.sess?.running;
     const ring = `<svg class="ring" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5" stroke="var(--line2)"/><circle cx="6.5" cy="6.5" r="5" stroke="${over ? 'var(--wa)' : 'var(--tier)'}" stroke-dasharray="${C * p} ${C}"/></svg>`;
     const fin = isDone(id) && !L.sess;
-    left += `<button class="${running ? (over ? 'over' : 'on') : ''}" data-act="${fin ? 'retry' : 'timer'}" data-id="${id}" data-tip="${fin ? '다시 풀기' : !L.sess ? '타이머 시작' : running ? '일시정지' : '계속'}  목표 ${P.info.target_min}분${L.sess ? ' · 우클릭: 시간 고치기' : ''}">${L.sess ? ring : ci(fin ? 'debug-restart' : 'watch')}${L.sess ? fmt(el) + (running ? '' : ' 멈춤') : fin ? '다시 풀기' : '시작'}</button>`;
+    tmr = `<button class="tmr ${running ? (over ? 'over' : 'on') : ''}" data-act="${fin ? 'retry' : 'timer'}" data-id="${id}" data-tip="${fin ? '다시 풀기' : '타이머'}">${L.sess ? ring : ci(fin ? 'debug-restart' : 'watch')}${L.sess ? fmt(el) + (running ? '' : ' 멈춤') : fin ? '다시 풀기' : '시작'}</button>`;
     const hs = roundHints(P.record, round(P.record));
     left += `<button data-act="s2" data-v="hint" data-tip="힌트">${P.record.hint_status === 'running' ? spin() : ci('lightbulb')}${hs.length}</button>`;
   }
@@ -2233,7 +2259,24 @@ function renderStatus() {
   const days = examDays();
   if (days != null) right += `<span data-tip="${esc(ST.settings.exam_name || '시험')}">${ci('calendar')}${days ? 'D-' + days : 'D-DAY'}</span>`;
   right += `<span data-tip="지금 수준" style="color:${tc(ST.global_tier)};font-weight:600">${esc(ST.global_tier || '')}</span>`;
-  patchKids($('#status'), left + '<span class="sp"></span>' + right);
+  // three groups (timer, hint and jobs, right items): focus mode keeps only the timer lit
+  patchKids($('#stc'), tmr); patchKids($('#status'), left); patchKids($('#str'), right);
+  // focus mode (CSS above): set here because the status bar redraws whenever the timer or the active tab changes
+  const focus = !!(kind === 'code' && L?.sess?.running);
+  // how far the editor column slides left: over the activity bar, the sidebar and its sash, leaving 6px
+  // (only entering and leaving slide: a sidebar toggled in focus mode moves the editor's place and --lw together, so
+  // a slide there threw the editor 250px off screen and back)
+  const H = document.documentElement, lw = focus && ['#act', '#side', '#sashL'].reduce((w, q) => w + $(q).offsetWidth, -6) + 'px';
+  if (lw && lw !== H.style.getPropertyValue('--lw')) {
+    const c = $('.center'), was = H.classList.contains('focus');
+    if (was) c.style.transition = 'none';
+    H.style.setProperty('--lw', lw);
+    if (was) { c.offsetWidth; c.style.transition = ''; }
+  }
+  $('#side2').classList.toggle('lit', !!P && (roundHints(P.record, round(P.record)).length > 0 || P.record.hint_status === 'running'));
+  if (H.classList.contains('focus') !== focus) {
+    H.classList.toggle('focus', focus);
+  }
 }
 // Replace children by html, keeping an element whose tag and data-act stay the same (its attributes and content
 // are updated), so a menu or tooltip anchored to it stays attached.
@@ -2418,7 +2461,7 @@ function palette() {
 const ACT = {
   fxall: () => TB.fx?.replay?.(),
   side: b => { if (UI.sideOpen && UI.side === b.dataset.v) UI.sideOpen = false; else { UI.side = b.dataset.v; UI.sideOpen = true; } render(); },
-  toggle: b => { const v = b.dataset.v; if (v === 'side') UI.sideOpen = !UI.sideOpen; else if (v === 'panel') UI.panel = !UI.panel; else UI.s2 = UI.s2 ? null : 'open'; render(); },
+  toggle: b => { const v = b.dataset.v; if (v === 'side' && focusOn()) return; if (v === 'side') UI.sideOpen = !UI.sideOpen; else if (v === 'panel') UI.panel = !UI.panel; else UI.s2 = UI.s2 ? null : 'open'; render(); },
   sec: b => { UI.secClosed[b.dataset.v] = !UI.secClosed[b.dataset.v]; renderSide(); saveUI(); },
   openq: b => openProblem(+b.dataset.id, {preview: b.tagName !== 'BUTTON'}),  // a row click previews, ▶ keeps
   sktrack: b => toggleTrack(TB.skill, b.dataset.v),
@@ -2506,14 +2549,14 @@ document.addEventListener('click', e => {
   if (f) f(b, e);
 });
 document.addEventListener('contextmenu', e => {
-  const b = e.target.closest('#status [data-act=timer]');
+  const b = e.target.closest('#stc [data-act=timer]');
   if (!b || !lo(+b.dataset.id).sess) return;
   e.preventDefault(); timeMenu(b, +b.dataset.id);
 });
 document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
   if (e.key === 'Escape') { closeMenu(); }
-  if (ctrl && !e.altKey && !e.shiftKey && k === 'b') { e.preventDefault(); UI.sideOpen = !UI.sideOpen; render(); }
+  if (ctrl && !e.altKey && !e.shiftKey && k === 'b') { e.preventDefault(); if (!focusOn()) { UI.sideOpen = !UI.sideOpen; render(); } }
   else if (ctrl && e.altKey && k === 'b') { e.preventDefault(); ACT.toggle({dataset: {v: 's2'}}); }
   else if (ctrl && !e.altKey && k === 'j') { e.preventDefault(); UI.panel = !UI.panel; render(); }
   else if (ctrl && !e.altKey && k === 'p') { e.preventDefault(); palette(); }
